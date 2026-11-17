@@ -1,11 +1,12 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const { db, normalizar } = require('./db');
+const { buscarMedicamentos, listarTramites, buscarTramites, db } = require('./db');
+const { interpretar } = require('./ia');
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10kb' }));
 
 // Prueba de que el servidor está vivo
 app.get('/salud', (req, res) => {
@@ -14,21 +15,7 @@ app.get('/salud', (req, res) => {
 
 // Buscar medicamentos: GET /medicamentos?busqueda=paracetamol
 app.get('/medicamentos', (req, res) => {
-  const texto = String(req.query.busqueda || '').slice(0, 50); // largo máximo
-  // Se escapan los comodines de LIKE (% y _) para que no cambien la búsqueda
-  const termino = normalizar(texto).replace(/[\\%_]/g, '\\$&');
-
-  const filas = db
-    .prepare(
-      `SELECT id, nombre, principio_activo, presentacion, precio, stock
-       FROM medicamentos
-       WHERE busqueda LIKE ? ESCAPE '\\'
-       ORDER BY nombre
-       LIMIT 20`
-    )
-    .all(`%${termino}%`);
-
-  res.json(filas.map((f) => ({ ...f, disponible: f.stock > 0 })));
+  res.json(buscarMedicamentos(req.query.busqueda));
 });
 
 // Ver un medicamento: GET /medicamentos/3
@@ -48,8 +35,55 @@ app.get('/medicamentos/:id', (req, res) => {
 
 // Listar trámites: GET /tramites
 app.get('/tramites', (req, res) => {
-  const filas = db.prepare('SELECT id, nombre, descripcion, url, pasos FROM tramites ORDER BY id').all();
-  res.json(filas.map((f) => ({ ...f, pasos: JSON.parse(f.pasos) })));
+  res.json(listarTramites().map(({ busqueda, ...resto }) => resto));
+});
+
+// ---------- Asistente de voz ----------
+// La app envía el texto que dijo el usuario (ya convertido de voz a texto en el celular).
+// POST /voz/interpretar   cuerpo: { "texto": "quiero comprar losartán" }
+const pesos = (n) => n.toLocaleString('es-CL');
+
+const MENSAJES = {
+  ayuda: 'Puedo ayudarle a buscar un medicamento o a encontrar un trámite, como su pensión o la farmacia de turno. Dígame qué necesita.',
+  consulta_medica: 'Esa consulta es mejor hacerla con su médico o su farmacéutico. Yo puedo ayudarle a buscar un medicamento.',
+  no_entendido: 'No le entendí bien. ¿Puede repetirlo, por favor?',
+};
+
+app.post('/voz/interpretar', async (req, res, next) => {
+  try {
+    const texto = req.body?.texto;
+    if (typeof texto !== 'string' || texto.trim().length === 0 || texto.length > 200) {
+      return res.status(400).json({ error: 'Necesito una frase de hasta 200 letras.' });
+    }
+
+    const { accion, consulta } = await interpretar(texto.trim());
+
+    if (accion === 'buscar_medicamento') {
+      const resultados = buscarMedicamentos(consulta);
+      let mensaje = 'No encontré ese medicamento. ¿Puede decir el nombre más despacio?';
+      if (resultados.length === 1) {
+        const m = resultados[0];
+        mensaje = m.disponible
+          ? `Encontré ${m.nombre}. Hay ${m.stock} disponibles y cuesta ${pesos(m.precio)} pesos.`
+          : `Encontré ${m.nombre}, pero por ahora no hay disponibles.`;
+      } else if (resultados.length > 1) {
+        mensaje = `Encontré ${resultados.length} medicamentos. El primero es ${resultados[0].nombre}.`;
+      }
+      return res.json({ accion, mensaje, resultados });
+    }
+
+    if (accion === 'ver_tramite') {
+      const resultados = buscarTramites(consulta);
+      const mensaje = resultados.length
+        ? `Para eso le recomiendo: ${resultados[0].nombre}. Le muestro los pasos.`
+        : 'No encontré ese trámite. Puedo mostrarle los trámites disponibles.';
+      return res.json({ accion, mensaje, resultados: resultados.map(({ busqueda, ...r }) => r) });
+    }
+
+    res.json({ accion, mensaje: MENSAJES[accion], resultados: [] });
+  } catch (error) {
+    next(error);
+  }
 });
 
 // Rutas que no existen

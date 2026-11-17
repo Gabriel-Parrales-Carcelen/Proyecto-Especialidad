@@ -85,4 +85,37 @@ if (cantidad('tramites') === 0) {
   }
 }
 
-module.exports = { db, normalizar };
+// ---------- Funciones de búsqueda (las usan la API y el asistente de voz) ----------
+
+function buscarMedicamentos(texto) {
+  const limpio = String(texto || '').slice(0, 50); // largo máximo
+  // Se escapan los comodines de LIKE (% y _) para que no cambien la búsqueda
+  const termino = normalizar(limpio).replace(/[\\%_]/g, '\\$&');
+  const filas = db
+    .prepare(
+      `SELECT id, nombre, principio_activo, presentacion, precio, stock
+       FROM medicamentos
+       WHERE busqueda LIKE ? ESCAPE '\\'
+       ORDER BY nombre
+       LIMIT 20`
+    )
+    .all(`%${termino}%`);
+  return filas.map((f) => ({ ...f, disponible: f.stock > 0 }));
+}
+
+function listarTramites() {
+  const filas = db.prepare('SELECT id, nombre, descripcion, url, pasos, busqueda FROM tramites ORDER BY id').all();
+  return filas.map((f) => ({ ...f, pasos: JSON.parse(f.pasos) }));
+}
+
+// Busca trámites por palabras clave ("pension", "farmacia de turno", etc.)
+function buscarTramites(texto) {
+  const palabras = normalizar(String(texto || '').slice(0, 60))
+    .split(/\s+/)
+    .filter((p) => p.length >= 4);
+  return listarTramites()
+    .filter((t) => palabras.some((p) => t.busqueda.includes(p)))
+    .map(({ busqueda, ...resto }) => resto);
+}
+
+module.exports = { db, normalizar, buscarMedicamentos, listarTramites, buscarTramites };
