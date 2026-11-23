@@ -2,7 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { buscarMedicamentos, listarTramites, buscarTramites, db } = require('./db');
-const { interpretar } = require('./ia');
+const { interpretar, interpretarAudio } = require('./ia');
 
 const app = express();
 app.use(cors());
@@ -49,38 +49,69 @@ const MENSAJES = {
   no_entendido: 'No le entendí bien. ¿Puede repetirlo, por favor?',
 };
 
+// Convierte la intención en una respuesta. Los datos salen siempre de la base de datos.
+function armarRespuesta(accion, consulta) {
+  if (accion === 'buscar_medicamento') {
+    const resultados = buscarMedicamentos(consulta);
+    let mensaje = 'No encontré ese medicamento. ¿Puede decir el nombre más despacio?';
+    if (resultados.length === 1) {
+      const m = resultados[0];
+      mensaje = m.disponible
+        ? `Encontré ${m.nombre}. Hay ${m.stock} disponibles y cuesta ${pesos(m.precio)} pesos.`
+        : `Encontré ${m.nombre}, pero por ahora no hay disponibles.`;
+    } else if (resultados.length > 1) {
+      mensaje = `Encontré ${resultados.length} medicamentos. El primero es ${resultados[0].nombre}.`;
+    }
+    return { accion, mensaje, resultados };
+  }
+
+  if (accion === 'ver_tramite') {
+    const resultados = buscarTramites(consulta);
+    const mensaje = resultados.length
+      ? `Para eso le recomiendo: ${resultados[0].nombre}. Le muestro los pasos.`
+      : 'No encontré ese trámite. Puedo mostrarle los trámites disponibles.';
+    return { accion, mensaje, resultados: resultados.map(({ busqueda, ...r }) => r) };
+  }
+
+  return { accion, mensaje: MENSAJES[accion] || MENSAJES.no_entendido, resultados: [] };
+}
+
 app.post('/voz/interpretar', async (req, res, next) => {
   try {
     const texto = req.body?.texto;
     if (typeof texto !== 'string' || texto.trim().length === 0 || texto.length > 200) {
       return res.status(400).json({ error: 'Necesito una frase de hasta 200 letras.' });
     }
-
     const { accion, consulta } = await interpretar(texto.trim());
+    res.json(armarRespuesta(accion, consulta));
+  } catch (error) {
+    next(error);
+  }
+});
 
-    if (accion === 'buscar_medicamento') {
-      const resultados = buscarMedicamentos(consulta);
-      let mensaje = 'No encontré ese medicamento. ¿Puede decir el nombre más despacio?';
-      if (resultados.length === 1) {
-        const m = resultados[0];
-        mensaje = m.disponible
-          ? `Encontré ${m.nombre}. Hay ${m.stock} disponibles y cuesta ${pesos(m.precio)} pesos.`
-          : `Encontré ${m.nombre}, pero por ahora no hay disponibles.`;
-      } else if (resultados.length > 1) {
-        mensaje = `Encontré ${resultados.length} medicamentos. El primero es ${resultados[0].nombre}.`;
-      }
-      return res.json({ accion, mensaje, resultados });
+// La app envía la GRABACIÓN de la voz (WAV o AAC) como cuerpo de la petición.
+// POST /voz/audio   Content-Type: audio/wav   (cuerpo: el archivo de audio)
+const TIPOS_AUDIO = ['audio/wav', 'audio/x-wav', 'audio/aac'];
+
+app.post('/voz/audio', express.raw({ type: 'audio/*', limit: '2mb' }), async (req, res, next) => {
+  try {
+    const tipo = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+    if (!TIPOS_AUDIO.includes(tipo)) {
+      return res.status(415).json({ error: 'Formato de audio no permitido.' });
     }
-
-    if (accion === 'ver_tramite') {
-      const resultados = buscarTramites(consulta);
-      const mensaje = resultados.length
-        ? `Para eso le recomiendo: ${resultados[0].nombre}. Le muestro los pasos.`
-        : 'No encontré ese trámite. Puedo mostrarle los trámites disponibles.';
-      return res.json({ accion, mensaje, resultados: resultados.map(({ busqueda, ...r }) => r) });
+    if (!Buffer.isBuffer(req.body) || req.body.length < 1000) {
+      return res.status(400).json({ error: 'No recibí audio. Intente de nuevo.' });
     }
+    const mime = tipo === 'audio/x-wav' ? 'audio/wav' : tipo;
 
-    res.json({ accion, mensaje: MENSAJES[accion], resultados: [] });
+    let intencion;
+    try {
+      intencion = await interpretarAudio(req.body, mime);
+    } catch (error) {
+      console.warn(`No se pudo interpretar el audio: ${error.message}`);
+      return res.status(503).json({ error: 'No pude escuchar el audio. Intente de nuevo en un momento.' });
+    }
+    res.json({ transcripcion: intencion.transcripcion, ...armarRespuesta(intencion.accion, intencion.consulta) });
   } catch (error) {
     next(error);
   }
