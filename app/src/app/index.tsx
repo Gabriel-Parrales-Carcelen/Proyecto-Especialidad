@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AudioModule, AudioQuality, IOSOutputFormat, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
@@ -6,11 +6,15 @@ import type { RecordingOptions } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import Constants from 'expo-constants';
 
-// Dirección del backend (puerto 3000 de tu computador).
-// En desarrollo se toma sola de la IP con la que Expo sirve la app, así no hay que
-// editarla cada vez que cambias de red wifi.
-const IP_RESPALDO = '192.168.100.9'; // solo se usa si no se puede detectar sola
+// ---------- Dirección del backend ----------
+// La app usa el servidor que está en internet (Render), así funciona en cualquier celular.
+const SERVIDOR_EN_INTERNET = 'https://proyecto-especialidad-hjpd.onrender.com';
+// Poner en true SOLO si estás desarrollando con Expo Go y el backend corriendo en tu computador.
+const USAR_SERVIDOR_LOCAL = false;
+const IP_RESPALDO = '192.168.100.12'; // solo para el modo local, si no se detecta sola
+
 function obtenerApiUrl(): string {
+  if (!USAR_SERVIDOR_LOCAL) return SERVIDOR_EN_INTERNET;
   const host = Constants.expoConfig?.hostUri?.split(':')[0];
   // Con "expo start --tunnel" el host es un dominio de Expo y no tu computador
   const esIp = !!host && /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
@@ -118,8 +122,14 @@ export default function Inicio() {
   const [error, setError] = useState('');
   const [detalle, setDetalle] = useState('');
   const [estadoVoz, setEstadoVoz] = useState<EstadoVoz>('quieto');
+  const [lento, setLento] = useState(false);
   const [respuesta, setRespuesta] = useState<RespuestaVoz | null>(null);
   const grabador = useAudioRecorder(OPCIONES_GRABACION);
+
+  // El servidor gratuito se duerme si nadie lo usa. Al abrir la app se le avisa para que despierte.
+  useEffect(() => {
+    fetch(`${API_URL}/salud`).catch(() => {});
+  }, []);
 
   async function abrir(destino: 'medicamentos' | 'tramites') {
     Speech.stop();
@@ -127,7 +137,7 @@ export default function Inicio() {
     setCargando(true);
     setError('');
     try {
-      const r = await fetch(`${API_URL}/${destino}`);
+      const r = await conLimite(fetch(`${API_URL}/${destino}`), 60000, 'respuesta del servidor');
       if (!r.ok) throw new Error('Respuesta no válida');
       const datos = await r.json();
       if (destino === 'medicamentos') setMedicamentos(datos);
@@ -146,6 +156,7 @@ export default function Inicio() {
 
   // ---------- Voz: primer toque empieza a grabar, segundo toque termina ----------
   async function alternarVoz() {
+    let aviso: ReturnType<typeof setTimeout> | undefined;
     if (estadoVoz === 'procesando' || estadoVoz === 'preparando') return;
     try {
       if (estadoVoz === 'quieto') {
@@ -178,6 +189,8 @@ export default function Inicio() {
 
       // estadoVoz === 'escuchando'
       setEstadoVoz('procesando');
+      setLento(false);
+      aviso = setTimeout(() => setLento(true), 8000);
       console.log('[voz] deteniendo la grabación');
       await conLimite(grabador.stop(), 8000, 'detener la grabación');
       await conLimite(setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }), 8000, 'restablecer el audio');
@@ -194,18 +207,22 @@ export default function Inicio() {
           headers: { 'Content-Type': TIPO_AUDIO },
           body: audio,
         }),
-        30000,
+        60000,
         'respuesta del servidor'
       );
       const datos = await r.json();
       console.log('[voz] respuesta', r.status, JSON.stringify(datos).slice(0, 200));
       if (!r.ok) throw new Error(datos?.error || `El servidor respondió ${r.status}`);
 
+      clearTimeout(aviso);
+      setLento(false);
       setRespuesta(datos as RespuestaVoz);
       setPantalla('asistente');
       setEstadoVoz('quieto');
       decir(datos.mensaje);
     } catch (e) {
+      clearTimeout(aviso);
+      setLento(false);
       console.log('[voz] ERROR', e);
       const mensaje = 'No pude escuchar bien. Revise que el servidor esté encendido e intente de nuevo.';
       setError(mensaje);
@@ -241,6 +258,9 @@ export default function Inicio() {
             onPress={alternarVoz}
           />
           {(estadoVoz === 'procesando' || estadoVoz === 'preparando') && <ActivityIndicator size="large" color="#0B3D91" />}
+          {estadoVoz === 'procesando' && lento && (
+            <Text style={estilos.tarjetaTexto}>Estoy conectando con el servidor, un momento por favor...</Text>
+          )}
           {error !== '' && <Text style={estilos.error}>{error}</Text>}
         </View>
       </SafeAreaView>

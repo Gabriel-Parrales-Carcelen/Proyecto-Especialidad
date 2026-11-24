@@ -1,11 +1,41 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const rateLimit = require('express-rate-limit');
 const { buscarMedicamentos, listarTramites, buscarTramites, db } = require('./db');
 const { interpretar, interpretarAudio } = require('./ia');
 
 const app = express();
+
+// Render (y la mayoría de los hostings) funcionan detrás de un proxy: así se ve la IP real del visitante
+app.set('trust proxy', 1);
+
 app.use(cors());
+
+// ---------- Límites de uso: protegen tu cuota de Gemini de abusos ----------
+const avisoLimite = (mensaje) => ({ error: mensaje });
+
+// Voz: cada consulta gasta cuota de Gemini, así que se limita más
+const limiteVoz = rateLimit({
+  windowMs: 60 * 1000, // por minuto
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: avisoLimite('Demasiadas consultas seguidas. Espere un momento e intente de nuevo.'),
+});
+
+// Resto de la API: límite más holgado
+const limiteGeneral = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: avisoLimite('Demasiadas peticiones. Espere un momento e intente de nuevo.'),
+});
+
+app.use('/voz', limiteVoz);
+app.use(limiteGeneral);
+
 app.use(express.json({ limit: '10kb' }));
 
 // Prueba de que el servidor está vivo
