@@ -46,7 +46,8 @@
           "microphonePermission": "La app necesita el micrófono para escuchar lo que usted le pide.",
           "recordAudioAndroid": true
         }
-      ]
+      ],
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true,
