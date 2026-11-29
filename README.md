@@ -1,2 +1,140 @@
-# Proyecto-Especialidad
-Aplicación móvil con sistema de voz, orientado para adultos mayores de 80 años o mas.
+# Asistente Mayores
+
+Aplicación móvil con asistente de voz para **adultos mayores de 80 años o más**. Permite consultar
+medicamentos y acceder a trámites hablando, sin depender de otra persona. Proyecto final de la carrera
+Técnico en Informática (AIEP).
+
+> **Estado:** prototipo funcional (MVP). Los precios y el stock de los medicamentos son **datos simulados**
+> y no hay integración con farmacias, AFP ni servicios del Estado.
+
+## Qué hace
+
+- **Voz:** el usuario toca **Hablar**, dice por ejemplo «quiero comprar losartán» y la app responde con
+  el resultado y lo lee en voz alta.
+- **Medicamentos:** lista con precio y disponibilidad.
+- **Trámites:** accesos guiados (pensión y AFP, beneficios del Estado, Fonasa, ClaveÚnica, farmacia de turno)
+  con pasos numerados.
+- **Accesibilidad:** letra grande (Atkinson Hyperlegible), botones de al menos 64 px, contraste alto,
+  estados escritos además del color y animación que respeta «reducir movimiento».
+
+## Cómo funciona
+
+```
+Celular (app Expo)                      Servidor (Node.js en Render)                Gemini
+┌────────────────────┐   audio (WAV/AAC)   ┌───────────────────────────┐  audio  ┌──────────┐
+│ Graba la voz       │ ─────────────────▶ │ POST /voz/audio           │ ──────▶ │ Transcribe│
+│ Lee la respuesta   │ ◀───────────────── │ Valida, clasifica la      │ ◀────── │ y clasifica│
+│ en voz alta        │   JSON             │ intención y busca en la   │  JSON   │ la intención│
+└────────────────────┘                    │ base de datos (SQLite)    │         └──────────┘
+                                          └───────────────────────────┘
+```
+
+La IA **solo clasifica** lo que pidió la persona. Los datos (precios, stock, trámites) salen siempre de la
+base de datos, nunca de la IA.
+
+## Estructura del repositorio
+
+```
+backend/            API en Node.js (Express + SQLite)
+  server.js         rutas y límites de uso
+  ia.js             comunicación con Gemini (reintentos y modelo de respaldo)
+  db.js             tablas, datos simulados y búsquedas
+app/                aplicación móvil (Expo + React Native + TypeScript)
+  src/app/          pantalla principal y layout
+  src/pantallas/    inicio, catálogo, respuesta, escuchando y error
+  src/componentes/  botón, tarjetas, anillo animado
+  src/hooks/        voz, catálogo y «reducir movimiento»
+  src/voz/          formatos de grabación y lectura en voz alta
+  src/config.ts     dirección del servidor
+docs/               entregables, carta Gantt y material del proyecto
+```
+
+## Requisitos
+
+- Node.js 22.13 o superior (se usa el SQLite incluido en Node) — en Render se usa la 24.
+- Una clave de la API de Gemini (Google AI Studio).
+- Para probar la app: **Expo Go** en el celular, o un APK compilado.
+
+## Cómo ejecutarlo
+
+**Backend**
+
+```bash
+cd backend
+npm install
+cp .env.example .env     # en Windows: copy .env.example .env  (y completa la clave)
+npm start
+```
+
+Variables de entorno (`backend/.env`, nunca se sube a GitHub):
+
+| Variable | Descripción |
+|---|---|
+| `GEMINI_API_KEY` | Clave de la API de Gemini |
+| `GEMINI_MODEL` | Modelo principal (por ejemplo `gemini-3.5-flash-lite`) |
+| `GEMINI_MODEL_RESPALDO` | Modelo que se usa si el principal está saturado (opcional) |
+| `IA_PROVEEDOR` | `gemini` o `simulado` (el modo simulado no usa internet, pero no entiende audio) |
+| `PORT` | Puerto del servidor (por defecto 3000; en Render lo asigna la plataforma) |
+
+Para comprobar que funciona: `http://localhost:3000/salud` debe responder `{"estado":"ok"}`.
+
+**App**
+
+```bash
+cd app
+npm install
+npx expo start
+```
+
+Escanea el QR con Expo Go. Por defecto la app usa el servidor de internet; para usar el de tu computador,
+cambia `USAR_SERVIDOR_LOCAL` a `true` en `app/src/config.ts`.
+
+## API del servidor
+
+| Ruta | Descripción |
+|---|---|
+| `GET /salud` | Comprueba que el servidor está activo |
+| `GET /medicamentos?busqueda=texto` | Busca medicamentos (ignora tildes y mayúsculas) |
+| `GET /tramites` | Lista de trámites con sus pasos |
+| `POST /voz/audio` | Recibe una grabación (`audio/wav` o `audio/aac`) y devuelve la respuesta del asistente |
+| `POST /voz/interpretar` | Igual, pero con texto: `{"texto": "quiero losartán"}`. Sirve para pruebas sin micrófono |
+
+Límite de uso: 10 consultas de voz por minuto y 120 del resto, por IP.
+
+## Servidor en internet (Render)
+
+Servicio web gratuito conectado a este repositorio: *Root Directory* `backend`, *Build Command* `npm install`,
+*Start Command* `npm start`, y las variables de entorno de la tabla anterior más `NODE_VERSION=24`.
+El plan gratuito se duerme tras 15 minutos sin uso, así que la primera consulta puede tardar hasta un minuto;
+la app avisa al servidor apenas se abre para que despierte.
+
+## Generar el APK (Android)
+
+```bash
+cd app
+npx eas-cli login
+npx eas-cli build --platform android --profile preview
+```
+
+El perfil `preview` genera un `.apk` instalable directamente. Antes de compilar, comprueba que
+`USAR_SERVIDOR_LOCAL` esté en `false`.
+
+## Seguridad y privacidad
+
+- La clave de Gemini vive solo en el servidor; nunca va dentro de la app ni en el repositorio.
+- Las consultas a la base de datos son parametrizadas y toda entrada se valida y limita.
+- La grabación de voz se envía a un servicio externo (Gemini) para transcribirla: las personas que
+  participen en las pruebas deben dar su consentimiento informado. En el nivel gratuito de Gemini, Google
+  puede usar los datos para mejorar sus productos, por lo que no deben enviarse datos reales de salud.
+- Marco legal considerado: Ley 19.628, modificada por la Ley 21.719 (vigente desde el 1 de diciembre de 2026).
+
+## Limitaciones conocidas
+
+- Datos de medicamentos simulados; los pasos de los trámites son una guía general.
+- El audio se procesa en el servidor, por lo que se necesita internet.
+- Las pruebas de usabilidad con adultos mayores de 80 años o más están en curso.
+- La app compilada solo está disponible para Android.
+
+## Autor
+
+Gabriel Parrales Carcelen — Técnico en Informática, AIEP.
