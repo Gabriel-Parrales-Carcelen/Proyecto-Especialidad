@@ -18,16 +18,16 @@ type Props = { onAbrir: (destino: Destino) => void; onHablar: () => void; prepar
 export function PantallaInicio({ onAbrir, onHablar, preparando }: Props) {
   return (
     <SafeAreaView style={base.pantalla}>
-      <View style={[base.contenido, { flex: 1 }]}>
+      <View style={[base.contenido, base.llena]}>
         <Text style={[texto.subtitulo, { fontSize: 22 }]}>{saludo()}</Text>
         <Text accessibilityRole="header" style={texto.titulo}>
           ¿Qué necesita hoy?
         </Text>
         <TarjetaOpcion icono="medkit" titulo="Medicamentos" detalle="Busque y revise precios" onPress={() => onAbrir('medicamentos')} />
         <TarjetaOpcion icono="document-text" titulo="Trámites" detalle="Pensión, salud y más" onPress={() => onAbrir('tramites')} />
-        <View style={{ flex: 1 }} />
+        <View style={base.espacio} />
         <BotonHablar onPress={onHablar} preparando={preparando} alto={116} tam={38} />
-        <Text style={[texto.subtitulo, { textAlign: 'center', fontSize: 20 }]}>Toque y diga: «quiero comprar losartán»</Text>
+        <Text style={[texto.subtitulo, texto.centrado, { fontSize: 20 }]}>Toque y diga: «quiero comprar losartán»</Text>
       </View>
     </SafeAreaView>
   );

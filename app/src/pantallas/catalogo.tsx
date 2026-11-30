@@ -5,10 +5,10 @@ import { PantallaConPie } from '@/componentes/marco';
 import { ListaTramites, TarjetaMedicamento } from '@/componentes/tarjetas';
 import { texto } from '@/estilos';
 import { COLORES } from '@/tema';
-import type { Medicamento, Tramite } from '@/tipos';
+import type { Destino, Medicamento, Tramite } from '@/tipos';
 
 type Props = {
-  destino: 'medicamentos' | 'tramites';
+  destino: Destino;
   medicamentos: Medicamento[];
   tramites: Tramite[];
   cargando: boolean;

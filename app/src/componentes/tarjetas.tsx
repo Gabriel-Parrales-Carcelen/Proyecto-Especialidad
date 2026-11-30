@@ -3,17 +3,9 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { NombreIcono } from '@/componentes/boton';
-import { texto } from '@/estilos';
+import { base, texto } from '@/estilos';
 import { COLORES, FUENTE } from '@/tema';
 import type { Medicamento, Tramite } from '@/tipos';
-
-const tarjeta = {
-  backgroundColor: COLORES.blanco,
-  borderWidth: 2,
-  borderColor: COLORES.borde,
-  borderRadius: 24,
-  padding: 20,
-} as const;
 
 export function TarjetaOpcion({ icono, titulo, detalle, onPress }: {
   icono: NombreIcono;
@@ -26,12 +18,12 @@ export function TarjetaOpcion({ icono, titulo, detalle, onPress }: {
       accessibilityRole="button"
       accessibilityLabel={titulo}
       onPress={onPress}
-      style={({ pressed }) => [estilos.opcion, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [base.tarjeta, estilos.opcion, pressed && { opacity: 0.85 }]}
     >
       <View style={estilos.opcionIcono}>
         <Ionicons name={icono} size={38} color={COLORES.azul} />
       </View>
-      <View style={{ flex: 1 }}>
+      <View style={base.llena}>
         <Text style={estilos.opcionTitulo}>{titulo}</Text>
         <Text style={estilos.opcionDetalle}>{detalle}</Text>
       </View>
@@ -42,7 +34,7 @@ export function TarjetaOpcion({ icono, titulo, detalle, onPress }: {
 export function TarjetaMedicamento({ m }: { m: Medicamento }) {
   const color = m.disponible ? COLORES.verde : COLORES.rojo;
   return (
-    <View style={[tarjeta, { gap: 6 }]}>
+    <View style={[base.tarjeta, { gap: 6 }]}>
       <Text style={estilos.nombre}>{m.nombre}</Text>
       <Text style={texto.parrafo}>{m.presentacion}</Text>
       <View style={estilos.fila}>
@@ -69,7 +61,7 @@ export function ListaTramites({ tramites }: { tramites: Tramite[] }) {
             accessibilityRole="button"
             accessibilityState={{ expanded: visible }}
             onPress={() => setAbierto(visible ? null : i)}
-            style={[tarjeta, { gap: 10 }, visible && { borderColor: COLORES.azul, borderWidth: 3 }]}
+            style={[base.tarjeta, { gap: 10 }, visible && { borderColor: COLORES.azul, borderWidth: 3 }]}
           >
             <View style={estilos.fila}>
               <Text style={[estilos.nombre, { flex: 1 }]}>{t.nombre}</Text>
@@ -94,7 +86,7 @@ export function ListaTramites({ tramites }: { tramites: Tramite[] }) {
 }
 
 const estilos = StyleSheet.create({
-  opcion: { ...tarjeta, flexDirection: 'row', alignItems: 'center', gap: 18, minHeight: 132 },
+  opcion: { flexDirection: 'row', alignItems: 'center', gap: 18, minHeight: 132 },
   opcionIcono: { width: 76, height: 76, borderRadius: 38, backgroundColor: COLORES.fondoIcono, alignItems: 'center', justifyContent: 'center' },
   opcionTitulo: { fontFamily: FUENTE.negrita, fontSize: 30, color: COLORES.texto },
   opcionDetalle: { fontFamily: FUENTE.normal, fontSize: 21, color: COLORES.gris },

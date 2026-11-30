@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Boton, BotonHablar } from '@/componentes/boton';
 import { PantallaConPie } from '@/componentes/marco';
 import { ListaTramites, TarjetaMedicamento } from '@/componentes/tarjetas';
-import { texto } from '@/estilos';
+import { base, texto } from '@/estilos';
 import { COLORES, FUENTE } from '@/tema';
 import type { Medicamento, RespuestaVoz, Tramite } from '@/tipos';
 
@@ -21,7 +21,7 @@ export function PantallaRespuesta({ respuesta, onVolver, onHablar, onRepetir, pr
     <PantallaConPie pie={<BotonHablar texto="Hablar otra vez" alto={96} onPress={onHablar} preparando={preparando} />}>
       <Boton texto="Volver" icono="chevron-back" compacto alto={64} tam={26} onPress={onVolver} />
       {respuesta.transcripcion !== '' && (
-        <View style={estilos.escuche}>
+        <View style={[base.tarjeta, { paddingVertical: 14 }]}>
           <Text style={texto.parrafo}>Escuché: «{respuesta.transcripcion}»</Text>
         </View>
       )}
@@ -39,7 +39,6 @@ export function PantallaRespuesta({ respuesta, onVolver, onHablar, onRepetir, pr
 }
 
 const estilos = StyleSheet.create({
-  escuche: { backgroundColor: COLORES.blanco, borderWidth: 2, borderColor: COLORES.borde, borderRadius: 24, paddingVertical: 14, paddingHorizontal: 20 },
   mensaje: { backgroundColor: COLORES.azul, borderRadius: 24, padding: 24, gap: 16 },
   mensajeTexto: { fontFamily: FUENTE.negrita, fontSize: 32, lineHeight: 40, color: COLORES.blanco },
 });

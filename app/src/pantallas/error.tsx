@@ -17,18 +17,18 @@ type Props = {
 export function PantallaError({ mensaje, detalle, onReintentar, onVolver, preparando }: Props) {
   return (
     <SafeAreaView style={base.pantalla}>
-      <View style={[base.contenido, { flex: 1, alignItems: 'center' }]}>
-        <View style={{ flex: 1 }} />
+      <View style={[base.contenido, base.llenaCentrada]}>
+        <View style={base.espacio} />
         <View style={estilos.icono}>
           <Ionicons name="alert-circle" size={72} color={COLORES.rojo} />
         </View>
-        <Text accessibilityRole="header" style={[texto.titulo, { textAlign: 'center' }]}>
+        <Text accessibilityRole="header" style={[texto.titulo, texto.centrado]}>
           No pude escuchar bien
         </Text>
-        <Text style={[texto.subtitulo, { textAlign: 'center' }]}>{mensaje}</Text>
+        <Text style={[texto.subtitulo, texto.centrado]}>{mensaje}</Text>
         {detalle !== '' && <Text style={estilos.detalle}>Detalle técnico: {detalle}</Text>}
-        <View style={{ flex: 1 }} />
-        <View style={{ width: '100%', gap: 14 }}>
+        <View style={base.espacio} />
+        <View style={base.acciones}>
           <BotonHablar texto="Intentar de nuevo" alto={104} tam={34} onPress={onReintentar} preparando={preparando} />
           <Boton texto="Volver al inicio" alto={76} tam={28} onPress={onVolver} />
         </View>

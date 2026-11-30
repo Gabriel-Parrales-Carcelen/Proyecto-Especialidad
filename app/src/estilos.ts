@@ -7,6 +7,11 @@ export const base = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: COLORES.crema },
   contenido: { padding: 24, gap: 16 },
   pie: { paddingHorizontal: 24, paddingBottom: 16, paddingTop: 8 },
+  tarjeta: { backgroundColor: COLORES.blanco, borderWidth: 2, borderColor: COLORES.borde, borderRadius: 24, padding: 20 },
+  llena: { flex: 1 },
+  llenaCentrada: { flex: 1, alignItems: 'center' },
+  espacio: { flex: 1 }, // empuja lo que sigue hacia abajo
+  acciones: { width: '100%', gap: 14 },
 });
 
 export const texto = StyleSheet.create({
@@ -14,4 +19,5 @@ export const texto = StyleSheet.create({
   subtitulo: { fontFamily: FUENTE.normal, fontSize: 24, lineHeight: 33, color: COLORES.gris },
   parrafo: { fontFamily: FUENTE.normal, fontSize: 22, lineHeight: 30, color: COLORES.gris },
   error: { fontFamily: FUENTE.negrita, fontSize: 24, color: COLORES.rojo },
+  centrado: { textAlign: 'center' },
 });

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AudioModule, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 
 import { conLimite, enviarAudio } from '@/api';
-import { SEGUNDOS_MAXIMOS_GRABACION } from '@/config';
+import { AVISO_LENTO_MS, LIMITES_MS, SEGUNDOS_MAXIMOS_GRABACION } from '@/config';
 import type { EstadoVoz, RespuestaVoz } from '@/tipos';
 import { OPCIONES_GRABACION } from '@/voz/grabacion';
 import { callar } from '@/voz/habla';
@@ -28,14 +28,14 @@ export function useVoz({ alResponder, alFallar }: Props) {
     try {
       setEstado('preparando');
       callar();
-      const permiso = await conLimite(AudioModule.requestRecordingPermissionsAsync(), 60000, 'permiso del micrófono');
+      const permiso = await conLimite(AudioModule.requestRecordingPermissionsAsync(), LIMITES_MS.permisoMicrofono, 'permiso del micrófono');
       if (!permiso.granted) {
         setEstado('quieto');
         alFallar('Necesito permiso para usar el micrófono. Puede activarlo en los Ajustes del teléfono.', '');
         return;
       }
-      await conLimite(setAudioModeAsync(MODO_GRABANDO), 8000, 'configurar el audio');
-      await conLimite(grabador.prepareToRecordAsync(), 8000, 'preparar el grabador');
+      await conLimite(setAudioModeAsync(MODO_GRABANDO), LIMITES_MS.pasoDeAudio, 'configurar el audio');
+      await conLimite(grabador.prepareToRecordAsync(), LIMITES_MS.pasoDeAudio, 'preparar el grabador');
       grabador.record({ forDuration: SEGUNDOS_MAXIMOS_GRABACION });
       setEstado('escuchando');
     } catch (e) {
@@ -57,10 +57,10 @@ export function useVoz({ alResponder, alFallar }: Props) {
     if (estado !== 'escuchando') return;
     setEstado('procesando');
     setLento(false);
-    const aviso = setTimeout(() => setLento(true), 8000);
+    const aviso = setTimeout(() => setLento(true), AVISO_LENTO_MS);
     try {
-      await conLimite(grabador.stop(), 8000, 'detener la grabación');
-      await conLimite(setAudioModeAsync(MODO_REPRODUCIENDO), 8000, 'restablecer el audio');
+      await conLimite(grabador.stop(), LIMITES_MS.pasoDeAudio, 'detener la grabación');
+      await conLimite(setAudioModeAsync(MODO_REPRODUCIENDO), LIMITES_MS.pasoDeAudio, 'restablecer el audio');
       if (!grabador.uri) throw new Error('La grabación no generó ningún archivo');
       const respuesta = await enviarAudio(grabador.uri);
       setEstado('quieto');

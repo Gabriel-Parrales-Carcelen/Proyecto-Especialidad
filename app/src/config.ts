@@ -16,3 +16,11 @@ function obtenerApiUrl(): string {
 
 export const API_URL = obtenerApiUrl();
 export const SEGUNDOS_MAXIMOS_GRABACION = 10;
+
+// Tiempos máximos de espera, en milisegundos
+export const LIMITES_MS = {
+  permisoMicrofono: 60000, // la persona puede tardar en responder al aviso del teléfono
+  pasoDeAudio: 8000, // preparar, detener o leer la grabación
+  servidor: 60000, // el servidor gratuito puede tardar en despertar
+};
+export const AVISO_LENTO_MS = 8000; // después de este tiempo se avisa que el servidor está tardando

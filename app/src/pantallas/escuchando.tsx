@@ -26,7 +26,7 @@ export function PantallaEscuchando({ procesando, lento, sinMovimiento, onTermina
 
   return (
     <SafeAreaView style={[base.pantalla, { backgroundColor: COLORES.azulOscuro }]}>
-      <View style={[base.contenido, { flex: 1, alignItems: 'center' }]}>
+      <View style={[base.contenido, base.llenaCentrada]}>
         <View style={estilos.centro}>
           <Anillo tam={290} retraso={0} quieto={quieto} />
           <Anillo tam={290} retraso={1100} quieto={quieto} />
@@ -34,14 +34,14 @@ export function PantallaEscuchando({ procesando, lento, sinMovimiento, onTermina
             <Ionicons name="mic" size={72} color={COLORES.blanco} />
           </View>
         </View>
-        <Text accessibilityRole="header" style={[texto.titulo, estilos.centrado, { color: COLORES.blanco }]}>
+        <Text accessibilityRole="header" style={[texto.titulo, texto.centrado, { color: COLORES.blanco }]}>
           {procesando ? 'Un momento...' : 'Estoy escuchando...'}
         </Text>
-        <Text style={[texto.subtitulo, estilos.centrado, { color: COLORES.textoSuave }]}>{mensaje}</Text>
+        <Text style={[texto.subtitulo, texto.centrado, { color: COLORES.textoSuave }]}>{mensaje}</Text>
         {procesando && <ActivityIndicator size="large" color={COLORES.blanco} />}
-        <View style={{ flex: 1 }} />
+        <View style={base.espacio} />
         {!procesando && (
-          <View style={{ width: '100%', gap: 14 }}>
+          <View style={base.acciones}>
             <Boton texto="Terminar" variante="blanco" alto={108} tam={36} onPress={onTerminar} />
             <Boton texto="Cancelar" variante="contorno" alto={72} tam={26} onPress={onCancelar} />
           </View>
@@ -54,5 +54,4 @@ export function PantallaEscuchando({ procesando, lento, sinMovimiento, onTermina
 const estilos = StyleSheet.create({
   centro: { width: 300, height: 300, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   microfono: { width: 140, height: 140, borderRadius: 70, backgroundColor: COLORES.naranja, alignItems: 'center', justifyContent: 'center' },
-  centrado: { textAlign: 'center' },
 });
