@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BotonHablar } from '@/componentes/boton';
 import { TarjetaOpcion } from '@/componentes/tarjetas';
 import { base, texto } from '@/estilos';
+import { COLORES, FUENTE } from '@/tema';
 import type { Destino } from '@/tipos';
 
 function saludo(): string {
@@ -13,13 +14,21 @@ function saludo(): string {
   return 'Buenas noches';
 }
 
-type Props = { onAbrir: (destino: Destino) => void; onHablar: () => void; preparando: boolean };
+type Props = { nombre: string; onAbrir: (destino: Destino) => void; onHablar: () => void; preparando: boolean };
 
-export function PantallaInicio({ onAbrir, onHablar, preparando }: Props) {
+export function PantallaInicio({ nombre, onAbrir, onHablar, preparando }: Props) {
   return (
     <SafeAreaView style={base.pantalla}>
       <View style={[base.contenido, base.llena]}>
-        <Text style={[texto.subtitulo, { fontSize: 22 }]}>{saludo()}</Text>
+        <Text style={texto.subtitulo}>
+          {saludo()}
+          {nombre ? (
+            <>
+              {', '}
+              <Text style={{ fontFamily: FUENTE.negrita, color: COLORES.texto }}>{nombre}</Text>
+            </>
+          ) : null}
+        </Text>
         <Text accessibilityRole="header" style={texto.titulo}>
           ¿Qué necesita hoy?
         </Text>

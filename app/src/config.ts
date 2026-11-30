@@ -16,6 +16,9 @@ function obtenerApiUrl(): string {
 
 export const API_URL = obtenerApiUrl();
 export const SEGUNDOS_MAXIMOS_GRABACION = 10;
+export const LARGO_MAX_NOMBRE = 40;
+export const EDAD_MINIMA = 1;
+export const EDAD_MAXIMA = 120;
 
 // Tiempos máximos de espera, en milisegundos
 export const LIMITES_MS = {

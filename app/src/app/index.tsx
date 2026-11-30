@@ -8,12 +8,14 @@ import { useEffect, useState } from 'react';
 
 import { despertarServidor } from '@/api';
 import { useCatalogo } from '@/hooks/use-catalogo';
+import { usePerfil } from '@/hooks/use-perfil';
 import { useReducirMovimiento } from '@/hooks/use-reducir-movimiento';
 import { useVoz } from '@/hooks/use-voz';
 import { PantallaCatalogo } from '@/pantallas/catalogo';
 import { PantallaError } from '@/pantallas/error';
 import { PantallaEscuchando } from '@/pantallas/escuchando';
 import { PantallaInicio } from '@/pantallas/inicio';
+import { PantallaRegistro } from '@/pantallas/registro';
 import { PantallaRespuesta } from '@/pantallas/respuesta';
 import type { Destino, Pantalla, RespuestaVoz } from '@/tipos';
 import { callar, decir } from '@/voz/habla';
@@ -24,6 +26,7 @@ export default function Principal() {
   const [pantalla, setPantalla] = useState<Pantalla>('inicio');
   const [respuesta, setRespuesta] = useState<RespuestaVoz | null>(null);
   const [fallo, setFallo] = useState({ mensaje: '', detalle: '' });
+  const perfil = usePerfil();
   const catalogo = useCatalogo();
   const sinMovimiento = useReducirMovimiento();
 
@@ -43,10 +46,14 @@ export default function Principal() {
   useEffect(despertarServidor, []);
 
   useEffect(() => {
-    if (fuentesListas || errorFuentes) SplashScreen.hideAsync();
-  }, [fuentesListas, errorFuentes]);
+    if ((fuentesListas || errorFuentes) && !perfil.cargando) SplashScreen.hideAsync();
+  }, [fuentesListas, errorFuentes, perfil.cargando]);
 
-  if (!fuentesListas && !errorFuentes) return null; // espera la tipografía
+  if ((!fuentesListas && !errorFuentes) || perfil.cargando) return null; // espera la tipografía y el perfil local
+
+  if (!perfil.datos) {
+    return <PantallaRegistro onGuardar={perfil.guardar} />;
+  }
 
   const preparando = voz.estado === 'preparando';
   const irAInicio = () => {
@@ -107,6 +114,13 @@ export default function Principal() {
         />
       );
     default:
-      return <PantallaInicio onAbrir={abrir} onHablar={voz.empezar} preparando={preparando} />;
+      return (
+        <PantallaInicio
+          nombre={perfil.datos.nombre}
+          onAbrir={abrir}
+          onHablar={voz.empezar}
+          preparando={preparando}
+        />
+      );
   }
 }
