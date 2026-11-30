@@ -1,11 +1,12 @@
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BotonHablar } from '@/componentes/boton';
+import { MenuEsquina } from '@/componentes/menu';
 import { TarjetaOpcion } from '@/componentes/tarjetas';
 import { base, texto } from '@/estilos';
 import { COLORES, FUENTE } from '@/tema';
-import type { Destino } from '@/tipos';
+import type { Destino, OpcionMenu } from '@/tipos';
 
 function saludo(): string {
   const hora = new Date().getHours();
@@ -16,25 +17,40 @@ function saludo(): string {
 
 type Props = {
   nombre: string;
+  fotoUri?: string;
+  sinMovimiento: boolean;
+  onElegirMenu: (opcion: OpcionMenu) => void;
   onAbrir: (destino: Destino) => void;
   onAbrirAlarmas: () => void;
   onHablar: () => void;
   preparando: boolean;
 };
 
-export function PantallaInicio({ nombre, onAbrir, onAbrirAlarmas, onHablar, preparando }: Props) {
+export function PantallaInicio({
+  nombre,
+  fotoUri,
+  sinMovimiento,
+  onElegirMenu,
+  onAbrir,
+  onAbrirAlarmas,
+  onHablar,
+  preparando,
+}: Props) {
   return (
     <SafeAreaView style={base.pantalla}>
       <ScrollView contentContainerStyle={base.contenido} style={base.llena}>
-        <Text style={texto.subtitulo}>
-          {saludo()}
-          {nombre ? (
-            <>
-              {', '}
-              <Text style={{ fontFamily: FUENTE.negrita, color: COLORES.texto }}>{nombre}</Text>
-            </>
-          ) : null}
-        </Text>
+        <View style={estilos.cabecera}>
+          <Text style={[texto.subtitulo, base.llena]}>
+            {saludo()}
+            {nombre ? (
+              <>
+                {', '}
+                <Text style={{ fontFamily: FUENTE.negrita, color: COLORES.texto }}>{nombre}</Text>
+              </>
+            ) : null}
+          </Text>
+          <MenuEsquina fotoUri={fotoUri} sinMovimiento={sinMovimiento} onElegir={onElegirMenu} />
+        </View>
         <Text accessibilityRole="header" style={texto.titulo}>
           ¿Qué necesita hoy?
         </Text>
@@ -55,3 +71,7 @@ export function PantallaInicio({ nombre, onAbrir, onAbrirAlarmas, onHablar, prep
     </SafeAreaView>
   );
 }
+
+const estilos = StyleSheet.create({
+  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+});

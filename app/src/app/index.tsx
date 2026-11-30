@@ -13,19 +13,24 @@ import { usePerfil } from '@/hooks/use-perfil';
 import { useReducirMovimiento } from '@/hooks/use-reducir-movimiento';
 import { useVoz } from '@/hooks/use-voz';
 import { PantallaAlarmas } from '@/pantallas/alarmas';
+import { PantallaAyuda } from '@/pantallas/ayuda';
 import { PantallaCatalogo } from '@/pantallas/catalogo';
 import { PantallaError } from '@/pantallas/error';
 import { PantallaEscuchando } from '@/pantallas/escuchando';
+import { PantallaInfo } from '@/pantallas/info';
 import { PantallaInicio } from '@/pantallas/inicio';
+import { PantallaNotificaciones } from '@/pantallas/notificaciones';
+import { PantallaPerfil } from '@/pantallas/perfil';
 import { PantallaRegistro } from '@/pantallas/registro';
 import { PantallaRespuesta } from '@/pantallas/respuesta';
-import type { Destino, OrdenPrecio, Pantalla, RespuestaVoz } from '@/tipos';
+import type { Destino, OpcionMenu, OrdenPrecio, Pantalla, RespuestaVoz } from '@/tipos';
 import { callar, decir } from '@/voz/habla';
 
 // Pantalla principal: decide qué pantalla mostrar. La lógica vive en los hooks.
 export default function Principal() {
   const [fuentesListas, errorFuentes] = useFonts({ AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold });
   const [pantalla, setPantalla] = useState<Pantalla>('inicio');
+  const [enfoquePerfil, setEnfoquePerfil] = useState<'nombre' | 'foto' | null>(null);
   const [ordenPrecios, setOrdenPrecios] = useState<OrdenPrecio>('precio_asc');
   const [respuesta, setRespuesta] = useState<RespuestaVoz | null>(null);
   const [fallo, setFallo] = useState({ mensaje: '', detalle: '' });
@@ -75,6 +80,23 @@ export default function Principal() {
               alarmaObjetivo: objetivo,
             };
           }
+        } else if (r.accion === 'ayuda') {
+          setEnfoquePerfil(null);
+          setPantalla('ayuda');
+          decir('Aquí tiene la sección de ayuda. Toque una pregunta para ver cómo funciona paso a paso.');
+          return;
+        } else if (r.accion === 'editar_perfil' && r.perfil) {
+          if (r.perfil.campo === 'nombre' && r.perfil.nuevoNombre) {
+            await perfil.actualizar({ nombre: r.perfil.nuevoNombre });
+            setEnfoquePerfil(null);
+            setPantalla('perfil');
+            decir(`Listo, cambié su nombre a ${r.perfil.nuevoNombre}.`);
+            return;
+          }
+          setEnfoquePerfil(r.perfil.campo);
+          setPantalla('perfil');
+          decir(r.mensaje);
+          return;
         }
       } catch (e) {
         const msg = e instanceof Error ? e.message : 'No pude actualizar la alarma.';
@@ -129,7 +151,13 @@ export default function Principal() {
   const preparando = voz.estado === 'preparando';
   const irAInicio = () => {
     callar();
+    setEnfoquePerfil(null);
     setPantalla('inicio');
+  };
+  const abrirMenu = (opcion: OpcionMenu) => {
+    callar();
+    setEnfoquePerfil(null);
+    setPantalla(opcion);
   };
   const abrir = (destino: Destino) => {
     callar();
@@ -150,6 +178,32 @@ export default function Principal() {
   }
 
   switch (pantalla) {
+    case 'perfil':
+      return (
+        <PantallaPerfil
+          perfil={perfil.datos}
+          enfoqueInicial={enfoquePerfil}
+          onActualizar={perfil.actualizar}
+          onVolver={irAInicio}
+        />
+      );
+    case 'notificaciones':
+      return (
+        <PantallaNotificaciones
+          permisoConcedido={alarmas.permisoConcedido}
+          puedePedirPermiso={alarmas.puedePedirPermiso}
+          activas={alarmas.notificacionesActivas}
+          sinMovimiento={sinMovimiento}
+          onHabilitarPermiso={alarmas.habilitarPermiso}
+          onCambiarActivas={alarmas.cambiarNotificaciones}
+          onVolver={irAInicio}
+        />
+      );
+    case 'ayuda':
+      return <PantallaAyuda onVolver={irAInicio} />;
+    case 'soporte':
+    case 'terminos':
+      return <PantallaInfo tipo={pantalla} onVolver={irAInicio} />;
     case 'alarmas':
       return (
         <PantallaAlarmas
@@ -219,6 +273,9 @@ export default function Principal() {
       return (
         <PantallaInicio
           nombre={perfil.datos.nombre}
+          fotoUri={perfil.datos.fotoUri}
+          sinMovimiento={sinMovimiento}
+          onElegirMenu={abrirMenu}
           onAbrir={abrir}
           onAbrirAlarmas={() => {
             callar();

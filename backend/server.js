@@ -141,6 +141,26 @@ function armarRespuesta(accion, consulta, alarma = null, extra = {}) {
     };
   }
 
+  if (accion === 'editar_perfil') {
+    const perfil = extra.perfil || { campo: 'nombre', nuevoNombre: '' };
+    if (perfil.campo === 'foto') {
+      return {
+        accion,
+        mensaje: 'Aquí puede elegir su nueva foto de perfil.',
+        resultados: [],
+        perfil,
+      };
+    }
+    return {
+      accion,
+      mensaje: perfil.nuevoNombre
+        ? `Listo, cambié su nombre a ${perfil.nuevoNombre}.`
+        : 'Aquí puede cambiar su nombre.',
+      resultados: [],
+      perfil,
+    };
+  }
+
   if (accion === 'buscar_medicamento') {
     const ordenFinal = orden || 'precio_asc';
     const resultados = buscarMedicamentos(consulta, { orden: ordenFinal });
@@ -192,8 +212,8 @@ app.post('/voz/interpretar', async (req, res, next) => {
     if (typeof texto !== 'string' || texto.trim().length === 0 || texto.length > 200) {
       return res.status(400).json({ error: 'Necesito una frase de hasta 200 letras.' });
     }
-    const { accion, consulta, farmacia, orden, alarma } = await interpretar(texto.trim());
-    res.json(armarRespuesta(accion, consulta, alarma, { farmacia, orden }));
+    const { accion, consulta, farmacia, orden, alarma, perfil } = await interpretar(texto.trim());
+    res.json(armarRespuesta(accion, consulta, alarma, { farmacia, orden, perfil }));
   } catch (error) {
     next(error);
   }
@@ -226,6 +246,7 @@ app.post('/voz/audio', express.raw({ type: 'audio/*', limit: '2mb' }), async (re
       ...armarRespuesta(intencion.accion, intencion.consulta, intencion.alarma, {
         farmacia: intencion.farmacia,
         orden: intencion.orden,
+        perfil: intencion.perfil,
       }),
     });
   } catch (error) {

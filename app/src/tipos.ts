@@ -27,6 +27,7 @@ export type Tramite = {
 export type Perfil = {
   nombre: string;
   edad: number;
+  fotoUri?: string;
 };
 
 export type Alarma = {
@@ -39,8 +40,20 @@ export type Alarma = {
   notificacionIds: string[];
 };
 
-export type Pantalla = 'inicio' | 'medicamentos' | 'tramites' | 'alarmas' | 'asistente' | 'error';
+export type Pantalla =
+  | 'inicio'
+  | 'medicamentos'
+  | 'tramites'
+  | 'alarmas'
+  | 'perfil'
+  | 'notificaciones'
+  | 'ayuda'
+  | 'soporte'
+  | 'terminos'
+  | 'asistente'
+  | 'error';
 export type Destino = 'medicamentos' | 'tramites';
+export type OpcionMenu = 'perfil' | 'notificaciones' | 'ayuda' | 'soporte' | 'terminos';
 export type EstadoVoz = 'quieto' | 'preparando' | 'escuchando' | 'procesando';
 
 export type AlarmaVoz = {
@@ -48,6 +61,11 @@ export type AlarmaVoz = {
   hora: number | null;
   minuto: number | null;
   dias?: number[] | null;
+};
+
+export type PerfilVoz = {
+  campo: 'nombre' | 'foto';
+  nuevoNombre: string;
 };
 
 export type RespuestaVoz = {
@@ -59,4 +77,5 @@ export type RespuestaVoz = {
   farmacia?: string;
   alarma?: AlarmaVoz | null;
   alarmaObjetivo?: Alarma | null;
+  perfil?: PerfilVoz | null;
 };

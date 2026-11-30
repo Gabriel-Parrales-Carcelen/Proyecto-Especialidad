@@ -46,6 +46,13 @@
           "color": "#B54708",
           "enableRemoteNotifications": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "La app necesita acceder a sus fotos para elegir su foto de perfil.",
+          "cameraPermission": "La app necesita la cámara si usted desea tomarse una foto de perfil."
+        }
       ]
     ],
     "experiments": {

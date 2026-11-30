@@ -1,12 +1,14 @@
 import { File, Paths } from 'expo-file-system';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import type { Alarma } from '@/tipos';
 
 const ARCHIVO_ALARMAS = 'alarmas.json';
+const ARCHIVO_PREF = 'notificaciones_pref.json';
 const CLAVE_WEB = 'asistente_mayores_alarmas';
+const CLAVE_PREF_WEB = 'asistente_mayores_notif';
 const CANAL_ALARMAS = 'alarmas-medicamentos';
 
 export const DIAS_SEMANA = [
@@ -168,22 +170,75 @@ async function guardarAlarmas(alarmas: Alarma[]): Promise<void> {
   await archivo.write(contenido);
 }
 
+async function leerNotificacionesActivas(): Promise<boolean> {
+  try {
+    let contenido: string | null = null;
+    if (Platform.OS === 'web') {
+      contenido = typeof window !== 'undefined' ? window.localStorage.getItem(CLAVE_PREF_WEB) : null;
+    } else {
+      const archivo = new File(Paths.document, ARCHIVO_PREF);
+      if (!archivo.exists) return true;
+      contenido = await archivo.text();
+    }
+    if (!contenido) return true;
+    const parseado = JSON.parse(contenido) as { activas?: unknown };
+    return typeof parseado?.activas === 'boolean' ? parseado.activas : true;
+  } catch {
+    return true;
+  }
+}
+
+async function guardarNotificacionesActivas(activas: boolean): Promise<void> {
+  const contenido = JSON.stringify({ activas });
+  if (Platform.OS === 'web') {
+    if (typeof window !== 'undefined') window.localStorage.setItem(CLAVE_PREF_WEB, contenido);
+    return;
+  }
+  const archivo = new File(Paths.document, ARCHIVO_PREF);
+  await archivo.write(contenido);
+}
+
+async function verificarPermisoDispositivo(): Promise<{ granted: boolean; canAskAgain: boolean }> {
+  if (Platform.OS === 'web') return { granted: true, canAskAgain: true };
+  const res = await Notifications.getPermissionsAsync();
+  return { granted: res.granted, canAskAgain: res.canAskAgain };
+}
+
 // Administra las alarmas de medicamentos (almacenamiento local y notificaciones programadas).
 export function useAlarmas() {
   const [alarmas, setAlarmas] = useState<Alarma[]>([]);
   const [cargando, setCargando] = useState(true);
+  const [notificacionesActivas, setNotificacionesActivas] = useState(true);
+  const [permisoConcedido, setPermisoConcedido] = useState(false);
+  const [puedePedirPermiso, setPuedePedirPermiso] = useState(true);
+
+  const refrescarPermiso = async () => {
+    const estado = await verificarPermisoDispositivo().catch(() => ({ granted: false, canAskAgain: true }));
+    setPermisoConcedido(estado.granted);
+    setPuedePedirPermiso(estado.canAskAgain);
+    return estado.granted;
+  };
 
   useEffect(() => {
     let activo = true;
-    leerAlarmas()
-      .then((lista) => {
-        if (activo) setAlarmas(lista);
+    Promise.all([leerAlarmas(), leerNotificacionesActivas(), verificarPermisoDispositivo().catch(() => ({ granted: false, canAskAgain: true }))])
+      .then(([lista, activas, permiso]) => {
+        if (!activo) return;
+        setAlarmas(lista);
+        setNotificacionesActivas(activas);
+        setPermisoConcedido(permiso.granted);
+        setPuedePedirPermiso(permiso.canAskAgain);
       })
       .finally(() => {
         if (activo) setCargando(false);
       });
+
+    const sub = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') refrescarPermiso();
+    });
     return () => {
       activo = false;
+      sub.remove();
     };
   }, []);
 
@@ -192,12 +247,60 @@ export function useAlarmas() {
     setAlarmas(siguiente);
   }
 
-  async function crear(nombre: string, hora: number, minuto: number, dias: number[]): Promise<void> {
-    const permitido = await prepararNotificaciones();
-    if (!permitido) {
-      throw new Error('Necesito permiso para mostrar notificaciones. Puede activarlo en los Ajustes del teléfono.');
+  async function habilitarPermiso(): Promise<boolean> {
+    if (Platform.OS === 'web') {
+      setPermisoConcedido(true);
+      return true;
     }
-    const notificacionIds = await programarNotificaciones(nombre, hora, minuto, dias);
+    const res = await Notifications.requestPermissionsAsync();
+    setPermisoConcedido(res.granted);
+    setPuedePedirPermiso(res.canAskAgain);
+    return res.granted;
+  }
+
+  async function cambiarNotificaciones(activar: boolean): Promise<void> {
+    if (activar) {
+      const permitido = await prepararNotificaciones();
+      setPermisoConcedido(permitido);
+      if (!permitido) {
+        throw new Error('Primero debe habilitar los permisos de notificación en su teléfono.');
+      }
+      const actualizadas: Alarma[] = [];
+      for (const a of alarmas) {
+        if (a.activa) {
+          await cancelarNotificaciones(a.notificacionIds);
+          const ids = await programarNotificaciones(a.nombre, a.hora, a.minuto, a.dias);
+          actualizadas.push({ ...a, notificacionIds: ids });
+        } else {
+          actualizadas.push(a);
+        }
+      }
+      await persistir(actualizadas);
+      await guardarNotificacionesActivas(true);
+      setNotificacionesActivas(true);
+      return;
+    }
+
+    const pausadas: Alarma[] = [];
+    for (const a of alarmas) {
+      await cancelarNotificaciones(a.notificacionIds);
+      pausadas.push({ ...a, notificacionIds: [] });
+    }
+    await persistir(pausadas);
+    await guardarNotificacionesActivas(false);
+    setNotificacionesActivas(false);
+  }
+
+  async function crear(nombre: string, hora: number, minuto: number, dias: number[]): Promise<void> {
+    let notificacionIds: string[] = [];
+    if (notificacionesActivas) {
+      const permitido = await prepararNotificaciones();
+      setPermisoConcedido(permitido);
+      if (!permitido) {
+        throw new Error('Necesito permiso para mostrar notificaciones. Puede activarlo en los Ajustes del teléfono.');
+      }
+      notificacionIds = await programarNotificaciones(nombre, hora, minuto, dias);
+    }
     const nueva: Alarma = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       nombre,
@@ -222,11 +325,15 @@ export function useAlarmas() {
       return;
     }
 
-    const permitido = await prepararNotificaciones();
-    if (!permitido) {
-      throw new Error('Necesito permiso para mostrar notificaciones. Puede activarlo en los Ajustes del teléfono.');
+    let notificacionIds: string[] = [];
+    if (notificacionesActivas) {
+      const permitido = await prepararNotificaciones();
+      setPermisoConcedido(permitido);
+      if (!permitido) {
+        throw new Error('Necesito permiso para mostrar notificaciones. Puede activarlo en los Ajustes del teléfono.');
+      }
+      notificacionIds = await programarNotificaciones(objetivo.nombre, objetivo.hora, objetivo.minuto, objetivo.dias);
     }
-    const notificacionIds = await programarNotificaciones(objetivo.nombre, objetivo.hora, objetivo.minuto, objetivo.dias);
     await persistir(
       alarmas.map((a) => (a.id === id ? { ...a, activa: true, notificacionIds } : a))
     );
@@ -238,8 +345,9 @@ export function useAlarmas() {
 
     await cancelarNotificaciones(objetivo.notificacionIds);
     let notificacionIds: string[] = [];
-    if (objetivo.activa) {
+    if (objetivo.activa && notificacionesActivas) {
       const permitido = await prepararNotificaciones();
+      setPermisoConcedido(permitido);
       if (!permitido) {
         throw new Error('Necesito permiso para mostrar notificaciones. Puede activarlo en los Ajustes del teléfono.');
       }
@@ -257,5 +365,17 @@ export function useAlarmas() {
     await persistir(alarmas.filter((a) => a.id !== id));
   }
 
-  return { alarmas, cargando, crear, editar, alternar, eliminar };
+  return {
+    alarmas,
+    cargando,
+    notificacionesActivas,
+    permisoConcedido,
+    puedePedirPermiso,
+    habilitarPermiso,
+    cambiarNotificaciones,
+    crear,
+    editar,
+    alternar,
+    eliminar,
+  };
 }

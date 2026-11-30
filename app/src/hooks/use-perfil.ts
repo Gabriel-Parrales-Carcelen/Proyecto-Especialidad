@@ -10,7 +10,7 @@ const CLAVE_WEB = 'asistente_mayores_perfil';
 
 function esPerfilValido(dato: unknown): dato is Perfil {
   if (!dato || typeof dato !== 'object') return false;
-  const { nombre, edad } = dato as Record<string, unknown>;
+  const { nombre, edad, fotoUri } = dato as Record<string, unknown>;
   return (
     typeof nombre === 'string' &&
     nombre.trim().length > 0 &&
@@ -18,7 +18,8 @@ function esPerfilValido(dato: unknown): dato is Perfil {
     typeof edad === 'number' &&
     Number.isInteger(edad) &&
     edad >= EDAD_MINIMA &&
-    edad <= EDAD_MAXIMA
+    edad <= EDAD_MAXIMA &&
+    (fotoUri === undefined || typeof fotoUri === 'string')
   );
 }
 
@@ -74,5 +75,16 @@ export function usePerfil() {
     setDatos(nuevo);
   }
 
-  return { datos, cargando, guardar };
+  async function actualizar(cambios: Partial<Pick<Perfil, 'nombre' | 'fotoUri'>>): Promise<void> {
+    if (!datos) return;
+    const actualizado: Perfil = {
+      ...datos,
+      ...cambios,
+      nombre: (cambios.nombre ?? datos.nombre).trim().replace(/\s+/g, ' ').slice(0, LARGO_MAX_NOMBRE),
+    };
+    await escribirPerfil(actualizado);
+    setDatos(actualizado);
+  }
+
+  return { datos, cargando, guardar, actualizar };
 }

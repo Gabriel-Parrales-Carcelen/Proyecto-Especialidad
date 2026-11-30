@@ -14,6 +14,7 @@ const ACCIONES = [
   'crear_alarma',
   'editar_alarma',
   'eliminar_alarma',
+  'editar_perfil',
   'ayuda',
   'consulta_medica',
   'no_entendido',
@@ -32,7 +33,8 @@ Acciones posibles:
 - crear_alarma: quiere poner, crear o programar una alarma nueva para tomar su medicamento. "consulta" vacía, y agrega "alarma": {"nombre": "nombre del medicamento o alarma (máximo 40 letras, o 'Medicamento' si no lo dice)", "hora": entero 0 a 23 (o null si no dijo hora), "minuto": entero 0 a 59 (0 si no dijo minutos), "dias": arreglo de enteros (1=domingo, 2=lunes, 3=martes, 4=miércoles, 5=jueves, 6=viernes, 7=sábado; si dice todos los días o no especifica días usa [2,3,4,5,6,7,1])}.
 - editar_alarma: quiere cambiar la hora o los días de una alarma ya existente. "consulta" vacía, y agrega "alarma": {"nombre": "nombre de la alarma que quiere cambiar (o '' si no lo dice)", "hora": nueva hora entero 0 a 23 (o null si no dijo hora), "minuto": nuevo minuto entero 0 a 59 (0 si no dijo minutos), "dias": arreglo de enteros 1..7 solo si mencionó nuevos días, o null si no mencionó días}.
 - eliminar_alarma: quiere borrar, quitar o eliminar una alarma existente. "consulta" vacía, y agrega "alarma": {"nombre": "nombre de la alarma que quiere borrar (o '' si no lo dice)", "hora": entero 0 a 23 si la mencionó o null, "minuto": entero 0 a 59 si lo mencionó o null}.
-- ayuda: pide ayuda o no sabe qué hacer. "consulta" vacía.
+- editar_perfil: quiere cambiar su nombre o su foto de perfil (ej: "quiero cambiar mi nombre", "quiero cambiar mi foto de perfil", "cambia mi nombre a Carlos"). "consulta" vacía, y agrega "perfil": {"campo": "nombre" o "foto", "nuevoNombre": "el nuevo nombre si lo dijo, o '' si no lo dijo"}.
+- ayuda: pide ayuda, pregunta cómo usar la app o no sabe qué hacer (ej: "necesito ayuda para usar la app"). "consulta" vacía.
 - consulta_medica: pregunta por dosis, síntomas, efectos o qué tomar. "consulta" vacía.
 - no_entendido: cualquier otra cosa. "consulta" vacía.
 
@@ -72,6 +74,13 @@ function validarAlarma(accion, raw) {
   return { nombre: nombre || 'Medicamento', hora: raw.hora, minuto, dias: dias.length > 0 ? dias : DIAS_TODOS };
 }
 
+function validarPerfil(raw) {
+  if (!raw || typeof raw !== 'object') return { campo: 'nombre', nuevoNombre: '' };
+  const campo = raw.campo === 'foto' ? 'foto' : 'nombre';
+  const nuevoNombre = campo === 'nombre' ? limpiarNombreAlarma(raw.nuevoNombre) : '';
+  return { campo, nuevoNombre };
+}
+
 // Revisa la respuesta de la IA: nunca se confía en ella sin validar.
 function validarIntencion(obj) {
   const accion = ACCIONES.includes(obj?.accion) ? obj.accion : 'no_entendido';
@@ -80,7 +89,8 @@ function validarIntencion(obj) {
   const orden = ORDENES.includes(obj?.orden) ? obj.orden : '';
   const esAlarma = accion === 'crear_alarma' || accion === 'editar_alarma' || accion === 'eliminar_alarma';
   const alarma = esAlarma ? validarAlarma(accion, obj?.alarma) : null;
-  return { accion, consulta, farmacia, orden, alarma };
+  const perfil = accion === 'editar_perfil' ? validarPerfil(obj?.perfil) : null;
+  return { accion, consulta, farmacia, orden, alarma, perfil };
 }
 
 // Llamada a Gemini con un modelo. "partes" es la lista de contenidos (texto y/o audio).
@@ -182,6 +192,12 @@ async function interpretarSimulado(texto) {
     const alarma = validarAlarma('crear_alarma', { nombre: 'Medicamento', hora: hora24, minuto, dias: DIAS_TODOS });
     return { accion: 'crear_alarma', consulta: '', alarma };
   }
+  if (/cambiar mi foto|foto de perfil/.test(t)) {
+    return { accion: 'editar_perfil', consulta: '', farmacia: '', orden: '', alarma: null, perfil: { campo: 'foto', nuevoNombre: '' } };
+  }
+  if (/cambiar mi nombre/.test(t)) {
+    return { accion: 'editar_perfil', consulta: '', farmacia: '', orden: '', alarma: null, perfil: { campo: 'nombre', nuevoNombre: '' } };
+  }
   const orden = /mas cara|cara.*barata|mayor precio/.test(t)
     ? 'precio_desc'
     : /mas barata|barata.*cara|menor precio/.test(t)
@@ -200,7 +216,7 @@ async function interpretarSimulado(texto) {
   if (orden) return { accion: 'ordenar_medicamentos', consulta: '', farmacia: '', orden, alarma: null };
   if (/dosis|cuantas|dolor|sintoma|efecto|puedo tomar/.test(t)) return { accion: 'consulta_medica', consulta: '', farmacia: '', orden: '', alarma: null };
   if (/pension|afp|fonasa|clave|farmacia|turno|tramite/.test(t)) return { accion: 'ver_tramite', consulta: t, farmacia: '', orden: '', alarma: null };
-  if (/ayuda|no se|que puedo/.test(t)) return { accion: 'ayuda', consulta: '', farmacia: '', orden: '', alarma: null };
+  if (/ayuda|no se|que puedo|como se usa|usar la app/.test(t)) return { accion: 'ayuda', consulta: '', farmacia: '', orden: '', alarma: null };
   return { accion: 'no_entendido', consulta: '', farmacia: '', orden: '', alarma: null };
 }
 
