@@ -1,21 +1,38 @@
 # Asistente Mayores
 
 Aplicación móvil con asistente de voz para **adultos mayores de 80 años o más**. Permite consultar
-medicamentos y acceder a trámites hablando, sin depender de otra persona. Proyecto final de la carrera
-Técnico en Informática (AIEP).
+medicamentos por farmacia, acceder a trámites y programar alarmas de medicinas hablando, sin depender
+de otra persona. Proyecto final de la carrera Técnico en Informática (AIEP).
 
-> **Estado:** prototipo funcional (MVP). Los precios y el stock de los medicamentos son **datos simulados**
-> y no hay integración con farmacias, AFP ni servicios del Estado.
+> **Estado:** prototipo funcional (MVP). Las farmacias (**Doctora Sima**, **Farmacia CruzRoja** y
+> **Farmacias Ahumados**), sus precios y el stock son **datos simulados**, y no hay integración real con
+> farmacias, AFP ni servicios del Estado.
 
 ## Qué hace
 
-- **Voz:** el usuario toca **Hablar**, dice por ejemplo «quiero comprar losartán» y la app responde con
-  el resultado y lo lee en voz alta.
-- **Medicamentos:** lista con precio y disponibilidad.
+- **Bienvenida personalizada:** al abrir la app por primera vez pide nombre y edad (guardados solo en el
+  teléfono) para saludar según la hora del día (*«Buenas tardes, María»*).
+- **Voz:** el usuario toca **Hablar**, dice lo que necesita y la app responde en pantalla y en voz alta.
+  Permite:
+  - Buscar medicamentos y consultar disponibilidad en una farmacia (*«Dime si Doctora Sima tiene paracetamol»*).
+  - Ordenar precios por voz (*«Pon las más caras primero»*, *«Ordénalas de la más barata a la más cara»*).
+  - Crear, cambiar de horario y borrar alarmas con confirmación (*«Pon una alarma de Paracetamol a las cuatro y media de la tarde, solo los días lunes y miércoles»*, *«Cambia la alarma de Paracetamol a las cinco de la tarde»*, *«Borra la alarma de Paracetamol»*).
+  - Cambiar nombre o foto de perfil (*«Quiero cambiar mi nombre»*, *«Quiero cambiar mi foto de perfil»*).
+  - Ir directo a la ayuda (*«Necesito ayuda para usar la app»*).
+- **Medicamentos y farmacias:** muestra precios y disponibilidad (`Disponible` / `Agotado`) en tres
+  farmacias simuladas, con filtro para ordenar de la más barata a la más cara o viceversa.
 - **Trámites:** accesos guiados (pensión y AFP, beneficios del Estado, Fonasa, ClaveÚnica, farmacia de turno)
   con pasos numerados.
-- **Accesibilidad:** letra grande (Atkinson Hyperlegible), botones de al menos 64 px, contraste alto,
-  estados escritos además del color y animación que respeta «reducir movimiento».
+- **Alarmas de medicamentos:** recordatorios locales con nombre, horario, días de la semana y notificación
+  programada (*«Son las HH:MM, debe tomar su medicamento»*), con diseño destacado en naranjo y opciones
+  para crear, editar, pausar o borrar.
+- **Menú desplegable:** acceso desde la esquina superior derecha a **Perfil** (editar nombre y foto desde
+  galería o cámara), **Notificaciones** (permiso del dispositivo e interruptor deslizante), **Ayuda**
+  (preguntas frecuentes con pasos y ejemplos de voz), **Soporte** (guía rápida y contacto directo) y
+  **Términos y condiciones**.
+- **Accesibilidad:** letra grande (Atkinson Hyperlegible, mínimo 22 pt en textos principales), botones de
+  al menos 64 px (88 px o más en acciones principales), contraste alto, estados escritos además del color
+  y animaciones que respetan «reducir movimiento».
 
 ## Cómo funciona
 
@@ -29,24 +46,26 @@ Celular (app Expo)                      Servidor (Node.js en Render)            
                                           └───────────────────────────┘
 ```
 
-La IA **solo clasifica** lo que pidió la persona. Los datos (precios, stock, trámites) salen siempre de la
-base de datos, nunca de la IA.
+La IA **solo clasifica** lo que pidió la persona. Los datos (precios, farmacias, stock, trámites) salen
+siempre de la base de datos, nunca de la IA.
 
 ## Estructura del repositorio
 
 ```
-backend/            API en Node.js (Express + SQLite)
-  server.js         rutas y límites de uso
-  ia.js             comunicación con Gemini (reintentos y modelo de respaldo)
-  db.js             tablas, datos simulados y búsquedas
-app/                aplicación móvil (Expo + React Native + TypeScript)
-  src/app/          pantalla principal y layout
-  src/pantallas/    inicio, catálogo, respuesta, escuchando y error
-  src/componentes/  botón, tarjetas, anillo animado
-  src/hooks/        voz, catálogo y «reducir movimiento»
-  src/voz/          formatos de grabación y lectura en voz alta
-  src/config.ts     dirección del servidor
-docs/               entregables, carta Gantt y material del proyecto
+backend/                API en Node.js (Express + SQLite)
+  server.js             rutas y límites de uso
+  ia.js                 comunicación con Gemini (reintentos y modelo de respaldo)
+  db.js                 tablas (medicamentos, farmacias, precios, trámites) y búsquedas
+app/                    aplicación móvil (Expo + React Native + TypeScript)
+  src/app/              pantalla principal y layout
+  src/pantallas/        registro, inicio, catálogo, alarmas, perfil, notificaciones, ayuda, info,
+                        respuesta, escuchando y error
+  src/componentes/      botón, tarjetas, menú desplegable, marco y anillo animado
+  src/hooks/            voz, catálogo, perfil, alarmas y «reducir movimiento»
+  src/voz/              formatos de grabación y lectura en voz alta
+  src/almacenamiento.ts lectura y escritura local en el dispositivo
+  src/config.ts         dirección del servidor y constantes de validación
+docs/                   entregables, carta Gantt y material del proyecto
 ```
 
 ## Requisitos
@@ -94,7 +113,7 @@ cambia `USAR_SERVIDOR_LOCAL` a `true` en `app/src/config.ts`.
 | Ruta | Descripción |
 |---|---|
 | `GET /salud` | Comprueba que el servidor está activo |
-| `GET /medicamentos?busqueda=texto` | Busca medicamentos (ignora tildes y mayúsculas) |
+| `GET /medicamentos?busqueda=texto&orden=precio_asc` | Busca medicamentos con precios por farmacia (`precio_asc` o `precio_desc`) |
 | `GET /tramites` | Lista de trámites con sus pasos |
 | `POST /voz/audio` | Recibe una grabación (`audio/wav` o `audio/aac`) y devuelve la respuesta del asistente |
 | `POST /voz/interpretar` | Igual, pero con texto: `{"texto": "quiero losartán"}`. Sirve para pruebas sin micrófono |
@@ -122,6 +141,7 @@ El perfil `preview` genera un `.apk` instalable directamente. Antes de compilar,
 ## Seguridad y privacidad
 
 - La clave de Gemini vive solo en el servidor; nunca va dentro de la app ni en el repositorio.
+- Los datos personales (nombre, edad, foto de perfil y alarmas) se guardan únicamente en el dispositivo.
 - Las consultas a la base de datos son parametrizadas y toda entrada se valida y limita.
 - La grabación de voz se envía a un servicio externo (Gemini) para transcribirla: las personas que
   participen en las pruebas deben dar su consentimiento informado. En el nivel gratuito de Gemini, Google
@@ -130,7 +150,7 @@ El perfil `preview` genera un `.apk` instalable directamente. Antes de compilar,
 
 ## Limitaciones conocidas
 
-- Datos de medicamentos simulados; los pasos de los trámites son una guía general.
+- Datos de medicamentos y farmacias simulados; los pasos de los trámites son una guía general.
 - El audio se procesa en el servidor, por lo que se necesita internet.
 - Las pruebas de usabilidad con adultos mayores de 80 años o más están en curso.
 - La app compilada solo está disponible para Android.

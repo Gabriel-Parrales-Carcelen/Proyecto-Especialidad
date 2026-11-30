@@ -21,3 +21,22 @@ export const texto = StyleSheet.create({
   error: { fontFamily: FUENTE.negrita, fontSize: 24, color: COLORES.rojo },
   centrado: { textAlign: 'center' },
 });
+
+export const formulario = StyleSheet.create({
+  campo: { gap: 8 },
+  etiqueta: { fontFamily: FUENTE.negrita, fontSize: 24, color: COLORES.texto },
+  entrada: {
+    backgroundColor: COLORES.blanco,
+    borderWidth: 2,
+    borderColor: COLORES.borde,
+    borderRadius: 20,
+    minHeight: 72,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    fontFamily: FUENTE.normal,
+    fontSize: 26,
+    color: COLORES.texto,
+  },
+  focoAzul: { borderColor: COLORES.azul, borderWidth: 3 },
+  focoNaranja: { borderColor: COLORES.naranja, borderWidth: 3 },
+});

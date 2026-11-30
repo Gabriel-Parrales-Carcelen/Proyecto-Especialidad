@@ -4,6 +4,7 @@ import { Animated, Linking, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Boton } from '@/componentes/boton';
+import { AvisoError } from '@/componentes/marco';
 import { base, texto } from '@/estilos';
 import { COLORES, FUENTE } from '@/tema';
 import { decir } from '@/voz/habla';
@@ -167,12 +168,7 @@ export function PantallaNotificaciones({
           </View>
         </View>
 
-        {error !== '' && (
-          <View style={estilos.avisoError} accessibilityLiveRegion="polite">
-            <Ionicons name="alert-circle" size={28} color={COLORES.rojo} />
-            <Text style={estilos.textoError}>{error}</Text>
-          </View>
-        )}
+        <AvisoError mensaje={error} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -200,15 +196,4 @@ const estilos = StyleSheet.create({
     borderRadius: TAM_CIRCULO / 2,
     backgroundColor: COLORES.blanco,
   },
-  avisoError: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: COLORES.rojoClaro,
-    borderWidth: 2,
-    borderColor: COLORES.rojo,
-    borderRadius: 20,
-    padding: 16,
-  },
-  textoError: { flex: 1, fontFamily: FUENTE.negrita, fontSize: 22, lineHeight: 28, color: COLORES.rojo },
 });

@@ -4,9 +4,10 @@ import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text,
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Boton } from '@/componentes/boton';
+import { AvisoError } from '@/componentes/marco';
 import { EDAD_MAXIMA, EDAD_MINIMA, LARGO_MAX_NOMBRE } from '@/config';
-import { base, texto } from '@/estilos';
-import { COLORES, FUENTE } from '@/tema';
+import { base, formulario, texto } from '@/estilos';
+import { COLORES } from '@/tema';
 import type { Perfil } from '@/tipos';
 import { callar, decir } from '@/voz/habla';
 
@@ -82,8 +83,8 @@ export function PantallaRegistro({ onGuardar }: Props) {
           </Text>
           <Text style={texto.subtitulo}>Escriba su nombre y su edad para saludarle cada día.</Text>
 
-          <View style={estilos.campo}>
-            <Text style={estilos.etiqueta}>Su nombre</Text>
+          <View style={formulario.campo}>
+            <Text style={formulario.etiqueta}>Su nombre</Text>
             <TextInput
               ref={refNombre}
               value={nombre}
@@ -98,12 +99,12 @@ export function PantallaRegistro({ onGuardar }: Props) {
               returnKeyType="next"
               maxLength={LARGO_MAX_NOMBRE}
               accessibilityLabel="Escriba su nombre"
-              style={[estilos.entrada, enfocado === 'nombre' && estilos.entradaEnfocada]}
+              style={[formulario.entrada, enfocado === 'nombre' && formulario.focoAzul]}
             />
           </View>
 
-          <View style={estilos.campo}>
-            <Text style={estilos.etiqueta}>Su edad</Text>
+          <View style={formulario.campo}>
+            <Text style={formulario.etiqueta}>Su edad</Text>
             <TextInput
               ref={refEdad}
               value={edad}
@@ -117,16 +118,11 @@ export function PantallaRegistro({ onGuardar }: Props) {
               returnKeyType="done"
               maxLength={3}
               accessibilityLabel="Escriba su edad en años"
-              style={[estilos.entrada, enfocado === 'edad' && estilos.entradaEnfocada]}
+              style={[formulario.entrada, enfocado === 'edad' && formulario.focoAzul]}
             />
           </View>
 
-          {error !== '' && (
-            <View style={estilos.avisoError} accessibilityLiveRegion="polite">
-              <Ionicons name="alert-circle" size={28} color={COLORES.rojo} />
-              <Text style={estilos.textoError}>{error}</Text>
-            </View>
-          )}
+          <AvisoError mensaje={error} />
 
           <View style={base.espacio} />
 
@@ -155,30 +151,4 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  campo: { gap: 8 },
-  etiqueta: { fontFamily: FUENTE.negrita, fontSize: 24, color: COLORES.texto },
-  entrada: {
-    backgroundColor: COLORES.blanco,
-    borderWidth: 2,
-    borderColor: COLORES.borde,
-    borderRadius: 20,
-    minHeight: 72,
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    fontFamily: FUENTE.normal,
-    fontSize: 26,
-    color: COLORES.texto,
-  },
-  entradaEnfocada: { borderColor: COLORES.azul, borderWidth: 3 },
-  avisoError: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: COLORES.rojoClaro,
-    borderWidth: 2,
-    borderColor: COLORES.rojo,
-    borderRadius: 20,
-    padding: 16,
-  },
-  textoError: { flex: 1, fontFamily: FUENTE.negrita, fontSize: 22, lineHeight: 28, color: COLORES.rojo },
 });

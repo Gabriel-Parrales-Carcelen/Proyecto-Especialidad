@@ -1,8 +1,8 @@
-import { File, Paths } from 'expo-file-system';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import { guardarJson, leerJson } from '@/almacenamiento';
 import type { Alarma } from '@/tipos';
 
 const ARCHIVO_ALARMAS = 'alarmas.json';
@@ -143,59 +143,13 @@ async function cancelarNotificaciones(ids: string[]): Promise<void> {
 }
 
 async function leerAlarmas(): Promise<Alarma[]> {
-  try {
-    let contenido: string | null = null;
-    if (Platform.OS === 'web') {
-      contenido = typeof window !== 'undefined' ? window.localStorage.getItem(CLAVE_WEB) : null;
-    } else {
-      const archivo = new File(Paths.document, ARCHIVO_ALARMAS);
-      if (!archivo.exists) return [];
-      contenido = await archivo.text();
-    }
-    if (!contenido) return [];
-    const parseado: unknown = JSON.parse(contenido);
-    return Array.isArray(parseado) ? (parseado as Alarma[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-async function guardarAlarmas(alarmas: Alarma[]): Promise<void> {
-  const contenido = JSON.stringify(alarmas);
-  if (Platform.OS === 'web') {
-    if (typeof window !== 'undefined') window.localStorage.setItem(CLAVE_WEB, contenido);
-    return;
-  }
-  const archivo = new File(Paths.document, ARCHIVO_ALARMAS);
-  await archivo.write(contenido);
+  const leido = await leerJson<unknown>(ARCHIVO_ALARMAS, CLAVE_WEB, []);
+  return Array.isArray(leido) ? (leido as Alarma[]) : [];
 }
 
 async function leerNotificacionesActivas(): Promise<boolean> {
-  try {
-    let contenido: string | null = null;
-    if (Platform.OS === 'web') {
-      contenido = typeof window !== 'undefined' ? window.localStorage.getItem(CLAVE_PREF_WEB) : null;
-    } else {
-      const archivo = new File(Paths.document, ARCHIVO_PREF);
-      if (!archivo.exists) return true;
-      contenido = await archivo.text();
-    }
-    if (!contenido) return true;
-    const parseado = JSON.parse(contenido) as { activas?: unknown };
-    return typeof parseado?.activas === 'boolean' ? parseado.activas : true;
-  } catch {
-    return true;
-  }
-}
-
-async function guardarNotificacionesActivas(activas: boolean): Promise<void> {
-  const contenido = JSON.stringify({ activas });
-  if (Platform.OS === 'web') {
-    if (typeof window !== 'undefined') window.localStorage.setItem(CLAVE_PREF_WEB, contenido);
-    return;
-  }
-  const archivo = new File(Paths.document, ARCHIVO_PREF);
-  await archivo.write(contenido);
+  const leido = await leerJson<{ activas?: unknown }>(ARCHIVO_PREF, CLAVE_PREF_WEB, {});
+  return typeof leido?.activas === 'boolean' ? leido.activas : true;
 }
 
 async function verificarPermisoDispositivo(): Promise<{ granted: boolean; canAskAgain: boolean }> {
@@ -243,7 +197,7 @@ export function useAlarmas() {
   }, []);
 
   async function persistir(siguiente: Alarma[]) {
-    await guardarAlarmas(siguiente);
+    await guardarJson(ARCHIVO_ALARMAS, CLAVE_WEB, siguiente);
     setAlarmas(siguiente);
   }
 
@@ -276,7 +230,7 @@ export function useAlarmas() {
         }
       }
       await persistir(actualizadas);
-      await guardarNotificacionesActivas(true);
+      await guardarJson(ARCHIVO_PREF, CLAVE_PREF_WEB, { activas: true });
       setNotificacionesActivas(true);
       return;
     }
@@ -287,7 +241,7 @@ export function useAlarmas() {
       pausadas.push({ ...a, notificacionIds: [] });
     }
     await persistir(pausadas);
-    await guardarNotificacionesActivas(false);
+    await guardarJson(ARCHIVO_PREF, CLAVE_PREF_WEB, { activas: false });
     setNotificacionesActivas(false);
   }
 

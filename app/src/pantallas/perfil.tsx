@@ -16,8 +16,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Boton } from '@/componentes/boton';
+import { AvisoError } from '@/componentes/marco';
 import { LARGO_MAX_NOMBRE } from '@/config';
-import { base, texto } from '@/estilos';
+import { base, formulario, texto } from '@/estilos';
 import { COLORES, FUENTE } from '@/tema';
 import type { Perfil } from '@/tipos';
 import { callar, decir } from '@/voz/habla';
@@ -59,60 +60,40 @@ export function PantallaPerfil({ perfil, enfoqueInicial = null, onActualizar, on
     }
   }, [enfoqueInicial]);
 
-  const elegirDeGaleria = async () => {
+  const seleccionarFoto = async (desdeCamara: boolean) => {
     setError('');
     setAviso('');
     try {
-      const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const permiso = desdeCamara
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permiso.granted) {
-        const msg = 'Necesito permiso para ver sus fotos. Puede activarlo en los Ajustes del teléfono.';
+        const msg = desdeCamara
+          ? 'Necesito permiso para usar la cámara. Puede activarlo en los Ajustes del teléfono.'
+          : 'Necesito permiso para ver sus fotos. Puede activarlo en los Ajustes del teléfono.';
         setError(msg);
         decir(msg);
         return;
       }
-      const res = await ImagePicker.launchImageLibraryAsync({
+
+      const opciones: ImagePicker.ImagePickerOptions = {
         mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.7,
-      });
+      };
+      const res = desdeCamara
+        ? await ImagePicker.launchCameraAsync(opciones)
+        : await ImagePicker.launchImageLibraryAsync(opciones);
       if (res.canceled || !res.assets?.[0]?.uri) return;
-      const uriLocal = await copiarFotoLocal(res.assets[0].uri);
-      await onActualizar({ fotoUri: uriLocal });
-      const ok = 'Foto de perfil guardada.';
-      setAviso(ok);
-      decir(ok);
-    } catch {
-      const msg = 'No pude guardar la foto. Intente de nuevo.';
-      setError(msg);
-      decir(msg);
-    }
-  };
 
-  const tomarFoto = async () => {
-    setError('');
-    setAviso('');
-    try {
-      const permiso = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permiso.granted) {
-        const msg = 'Necesito permiso para usar la cámara. Puede activarlo en los Ajustes del teléfono.';
-        setError(msg);
-        decir(msg);
-        return;
-      }
-      const res = await ImagePicker.launchCameraAsync({
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.7,
-      });
-      if (res.canceled || !res.assets?.[0]?.uri) return;
       const uriLocal = await copiarFotoLocal(res.assets[0].uri);
       await onActualizar({ fotoUri: uriLocal });
       const ok = 'Foto de perfil guardada.';
       setAviso(ok);
       decir(ok);
     } catch {
-      const msg = 'No pude usar la cámara. Intente de nuevo.';
+      const msg = desdeCamara ? 'No pude usar la cámara. Intente de nuevo.' : 'No pude guardar la foto. Intente de nuevo.';
       setError(msg);
       decir(msg);
     }
@@ -166,13 +147,13 @@ export function PantallaPerfil({ perfil, enfoqueInicial = null, onActualizar, on
             )}
             <Text style={texto.parrafo}>Edad registrada: {perfil.edad} años</Text>
             <View style={base.acciones}>
-              <Boton texto="Elegir foto de galería" variante="azul" icono="images" alto={76} tam={26} onPress={elegirDeGaleria} />
-              <Boton texto="Tomar foto con cámara" variante="naranja" icono="camera" alto={76} tam={26} onPress={tomarFoto} />
+              <Boton texto="Elegir foto de galería" variante="azul" icono="images" alto={76} tam={26} onPress={() => seleccionarFoto(false)} />
+              <Boton texto="Tomar foto con cámara" variante="naranja" icono="camera" alto={76} tam={26} onPress={() => seleccionarFoto(true)} />
             </View>
           </View>
 
-          <View style={estilos.campo}>
-            <Text style={estilos.etiqueta}>Su nombre</Text>
+          <View style={formulario.campo}>
+            <Text style={formulario.etiqueta}>Su nombre</Text>
             <TextInput
               ref={refNombre}
               value={nombre}
@@ -189,16 +170,11 @@ export function PantallaPerfil({ perfil, enfoqueInicial = null, onActualizar, on
               autoCorrect={false}
               maxLength={LARGO_MAX_NOMBRE}
               accessibilityLabel="Su nombre"
-              style={[estilos.entrada, enfocado && estilos.entradaEnfocada]}
+              style={[formulario.entrada, enfocado && formulario.focoAzul]}
             />
           </View>
 
-          {error !== '' && (
-            <View style={estilos.avisoError} accessibilityLiveRegion="polite">
-              <Ionicons name="alert-circle" size={28} color={COLORES.rojo} />
-              <Text style={estilos.textoError}>{error}</Text>
-            </View>
-          )}
+          <AvisoError mensaje={error} />
 
           {aviso !== '' && (
             <View style={estilos.avisoOk} accessibilityLiveRegion="polite">
@@ -232,32 +208,6 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  campo: { gap: 8 },
-  etiqueta: { fontFamily: FUENTE.negrita, fontSize: 24, color: COLORES.texto },
-  entrada: {
-    backgroundColor: COLORES.blanco,
-    borderWidth: 2,
-    borderColor: COLORES.borde,
-    borderRadius: 20,
-    minHeight: 72,
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    fontFamily: FUENTE.normal,
-    fontSize: 26,
-    color: COLORES.texto,
-  },
-  entradaEnfocada: { borderColor: COLORES.azul, borderWidth: 3 },
-  avisoError: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: COLORES.rojoClaro,
-    borderWidth: 2,
-    borderColor: COLORES.rojo,
-    borderRadius: 20,
-    padding: 16,
-  },
-  textoError: { flex: 1, fontFamily: FUENTE.negrita, fontSize: 22, lineHeight: 28, color: COLORES.rojo },
   avisoOk: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,7 +1,6 @@
-import { File, Paths } from 'expo-file-system';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
 
+import { guardarJson, leerJson } from '@/almacenamiento';
 import { EDAD_MAXIMA, EDAD_MINIMA, LARGO_MAX_NOMBRE } from '@/config';
 import type { Perfil } from '@/tipos';
 
@@ -23,44 +22,16 @@ function esPerfilValido(dato: unknown): dato is Perfil {
   );
 }
 
-async function leerPerfilGuardado(): Promise<Perfil | null> {
-  try {
-    let contenido: string | null = null;
-    if (Platform.OS === 'web') {
-      contenido = typeof window !== 'undefined' ? window.localStorage.getItem(CLAVE_WEB) : null;
-    } else {
-      const archivo = new File(Paths.document, ARCHIVO_PERFIL);
-      if (!archivo.exists) return null;
-      contenido = await archivo.text();
-    }
-    if (!contenido) return null;
-    const parseado: unknown = JSON.parse(contenido);
-    return esPerfilValido(parseado) ? parseado : null;
-  } catch {
-    return null;
-  }
-}
-
-async function escribirPerfil(perfil: Perfil): Promise<void> {
-  const contenido = JSON.stringify(perfil);
-  if (Platform.OS === 'web') {
-    if (typeof window !== 'undefined') window.localStorage.setItem(CLAVE_WEB, contenido);
-    return;
-  }
-  const archivo = new File(Paths.document, ARCHIVO_PERFIL);
-  await archivo.write(contenido);
-}
-
-// Carga y guarda localmente el nombre y edad de la persona (solo en este teléfono).
+// Carga y guarda localmente el perfil de la persona (solo en este teléfono).
 export function usePerfil() {
   const [datos, setDatos] = useState<Perfil | null>(null);
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
     let activo = true;
-    leerPerfilGuardado()
-      .then((perfil) => {
-        if (activo) setDatos(perfil);
+    leerJson<unknown>(ARCHIVO_PERFIL, CLAVE_WEB, null)
+      .then((leido) => {
+        if (activo) setDatos(esPerfilValido(leido) ? leido : null);
       })
       .finally(() => {
         if (activo) setCargando(false);
@@ -71,7 +42,7 @@ export function usePerfil() {
   }, []);
 
   async function guardar(nuevo: Perfil): Promise<void> {
-    await escribirPerfil(nuevo);
+    await guardarJson(ARCHIVO_PERFIL, CLAVE_WEB, nuevo);
     setDatos(nuevo);
   }
 
@@ -82,7 +53,7 @@ export function usePerfil() {
       ...cambios,
       nombre: (cambios.nombre ?? datos.nombre).trim().replace(/\s+/g, ' ').slice(0, LARGO_MAX_NOMBRE),
     };
-    await escribirPerfil(actualizado);
+    await guardarJson(ARCHIVO_PERFIL, CLAVE_WEB, actualizado);
     setDatos(actualizado);
   }
 

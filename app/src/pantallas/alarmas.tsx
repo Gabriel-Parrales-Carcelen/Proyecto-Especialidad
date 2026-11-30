@@ -16,9 +16,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Boton, BotonHablar } from '@/componentes/boton';
-import { PantallaConPie } from '@/componentes/marco';
+import { AvisoError, PantallaConPie } from '@/componentes/marco';
 import { LARGO_MAX_NOMBRE } from '@/config';
-import { base, texto } from '@/estilos';
+import { base, formulario, texto } from '@/estilos';
 import { DIAS_SEMANA, formatearHora, resumirDias } from '@/hooks/use-alarmas';
 import { COLORES, FUENTE } from '@/tema';
 import type { Alarma } from '@/tipos';
@@ -124,12 +124,7 @@ export function PantallaAlarmas({
         }}
       />
 
-      {errorLista !== '' && (
-        <View style={estilos.avisoError} accessibilityLiveRegion="polite">
-          <Ionicons name="alert-circle" size={28} color={COLORES.rojo} />
-          <Text style={estilos.textoError}>{errorLista}</Text>
-        </View>
-      )}
+      <AvisoError mensaje={errorLista} />
 
       {cargando && <ActivityIndicator size="large" color={COLORES.naranja} />}
 
@@ -282,8 +277,8 @@ function FormularioAlarma({
             {inicial ? 'Editar alarma' : 'Nueva alarma'}
           </Text>
 
-          <View style={estilos.campo}>
-            <Text style={estilos.etiqueta}>Nombre de la alarma</Text>
+          <View style={formulario.campo}>
+            <Text style={formulario.etiqueta}>Nombre de la alarma</Text>
             <TextInput
               value={nombre}
               onChangeText={(valor) => {
@@ -297,12 +292,12 @@ function FormularioAlarma({
               autoCapitalize="sentences"
               maxLength={LARGO_MAX_NOMBRE}
               accessibilityLabel="Nombre de la alarma"
-              style={[estilos.entrada, enfocado && estilos.entradaNaranja]}
+              style={[formulario.entrada, enfocado && formulario.focoNaranja]}
             />
           </View>
 
-          <View style={estilos.campo}>
-            <Text style={estilos.etiqueta}>Horario</Text>
+          <View style={formulario.campo}>
+            <Text style={formulario.etiqueta}>Horario</Text>
             <View style={[base.tarjeta, estilos.cajaHora]}>
               <Text style={estilos.horaSelector}>{formatearHora(hora, minuto)}</Text>
               <View style={estilos.filaControles}>
@@ -320,9 +315,9 @@ function FormularioAlarma({
             </View>
           </View>
 
-          <View style={estilos.campo}>
+          <View style={formulario.campo}>
             <View style={estilos.fila}>
-              <Text style={estilos.etiqueta}>Días que sonará</Text>
+              <Text style={formulario.etiqueta}>Días que sonará</Text>
               <Pressable
                 accessibilityRole="button"
                 onPress={alternarTodos}
@@ -360,12 +355,7 @@ function FormularioAlarma({
             </View>
           </View>
 
-          {error !== '' && (
-            <View style={estilos.avisoError} accessibilityLiveRegion="polite">
-              <Ionicons name="alert-circle" size={28} color={COLORES.rojo} />
-              <Text style={estilos.textoError}>{error}</Text>
-            </View>
-          )}
+          <AvisoError mensaje={error} />
 
           <View style={base.espacio} />
           <Boton
@@ -448,21 +438,6 @@ const estilos = StyleSheet.create({
   botonEditar: { backgroundColor: COLORES.naranjaClaro, borderWidth: 2, borderColor: COLORES.naranja },
   botonBorrar: { backgroundColor: COLORES.rojoClaro },
   textoAccion: { fontFamily: FUENTE.negrita, fontSize: 22 },
-  campo: { gap: 8 },
-  etiqueta: { fontFamily: FUENTE.negrita, fontSize: 24, color: COLORES.texto },
-  entrada: {
-    backgroundColor: COLORES.blanco,
-    borderWidth: 2,
-    borderColor: COLORES.borde,
-    borderRadius: 20,
-    minHeight: 72,
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    fontFamily: FUENTE.normal,
-    fontSize: 26,
-    color: COLORES.texto,
-  },
-  entradaNaranja: { borderColor: COLORES.naranja, borderWidth: 3 },
   cajaHora: { borderColor: COLORES.naranja, alignItems: 'center', gap: 16 },
   horaSelector: { fontFamily: FUENTE.negrita, fontSize: 48, color: COLORES.naranja },
   filaControles: { flexDirection: 'row', width: '100%', gap: 16 },
@@ -503,15 +478,4 @@ const estilos = StyleSheet.create({
   },
   diaActivo: { backgroundColor: COLORES.naranja, borderColor: COLORES.naranja },
   diaTexto: { fontFamily: FUENTE.negrita, fontSize: 22, color: COLORES.texto },
-  avisoError: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: COLORES.rojoClaro,
-    borderWidth: 2,
-    borderColor: COLORES.rojo,
-    borderRadius: 20,
-    padding: 16,
-  },
-  textoError: { flex: 1, fontFamily: FUENTE.negrita, fontSize: 22, lineHeight: 28, color: COLORES.rojo },
 });
