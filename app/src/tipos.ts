@@ -32,9 +32,17 @@ export type Pantalla = 'inicio' | 'medicamentos' | 'tramites' | 'alarmas' | 'asi
 export type Destino = 'medicamentos' | 'tramites';
 export type EstadoVoz = 'quieto' | 'preparando' | 'escuchando' | 'procesando';
 
+export type AlarmaVoz = {
+  nombre: string;
+  hora: number;
+  minuto: number;
+  dias: number[];
+};
+
 export type RespuestaVoz = {
   transcripcion: string;
   accion: string;
   mensaje: string;
   resultados: (Medicamento | Tramite)[];
+  alarma?: AlarmaVoz | null;
 };

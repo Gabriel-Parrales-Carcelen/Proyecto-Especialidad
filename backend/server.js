@@ -74,13 +74,31 @@ app.get('/tramites', (req, res) => {
 const pesos = (n) => n.toLocaleString('es-CL');
 
 const MENSAJES = {
-  ayuda: 'Puedo ayudarle a buscar un medicamento o a encontrar un trámite, como su pensión o la farmacia de turno. Dígame qué necesita.',
+  ayuda: 'Puedo ayudarle a buscar un medicamento, revisar un trámite o crear una alarma para su medicina. Dígame qué necesita.',
   consulta_medica: 'Esa consulta es mejor hacerla con su médico o su farmacéutico. Yo puedo ayudarle a buscar un medicamento.',
   no_entendido: 'No le entendí bien. ¿Puede repetirlo, por favor?',
 };
 
 // Convierte la intención en una respuesta. Los datos salen siempre de la base de datos.
-function armarRespuesta(accion, consulta) {
+function armarRespuesta(accion, consulta, alarma = null) {
+  if (accion === 'crear_alarma') {
+    if (!alarma) {
+      return {
+        accion,
+        mensaje: 'No alcancé a entender la hora de la alarma. Por favor, dígame a qué hora la quiere.',
+        resultados: [],
+        alarma: null,
+      };
+    }
+    const horaTexto = `${String(alarma.hora).padStart(2, '0')}:${String(alarma.minuto).padStart(2, '0')}`;
+    return {
+      accion,
+      mensaje: `Listo, guardé su alarma de ${alarma.nombre} para las ${horaTexto}.`,
+      resultados: [],
+      alarma,
+    };
+  }
+
   if (accion === 'buscar_medicamento') {
     const resultados = buscarMedicamentos(consulta);
     let mensaje = 'No encontré ese medicamento. ¿Puede decir el nombre más despacio?';
@@ -112,8 +130,8 @@ app.post('/voz/interpretar', async (req, res, next) => {
     if (typeof texto !== 'string' || texto.trim().length === 0 || texto.length > 200) {
       return res.status(400).json({ error: 'Necesito una frase de hasta 200 letras.' });
     }
-    const { accion, consulta } = await interpretar(texto.trim());
-    res.json(armarRespuesta(accion, consulta));
+    const { accion, consulta, alarma } = await interpretar(texto.trim());
+    res.json(armarRespuesta(accion, consulta, alarma));
   } catch (error) {
     next(error);
   }
@@ -141,7 +159,10 @@ app.post('/voz/audio', express.raw({ type: 'audio/*', limit: '2mb' }), async (re
       console.warn(`No se pudo interpretar el audio: ${error.message}`);
       return res.status(503).json({ error: 'No pude escuchar el audio. Intente de nuevo en un momento.' });
     }
-    res.json({ transcripcion: intencion.transcripcion, ...armarRespuesta(intencion.accion, intencion.consulta) });
+    res.json({
+      transcripcion: intencion.transcripcion,
+      ...armarRespuesta(intencion.accion, intencion.consulta, intencion.alarma),
+    });
   } catch (error) {
     next(error);
   }

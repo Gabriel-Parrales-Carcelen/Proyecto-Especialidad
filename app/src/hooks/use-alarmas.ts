@@ -191,11 +191,30 @@ export function useAlarmas() {
     );
   }
 
+  async function editar(id: string, nombre: string, hora: number, minuto: number, dias: number[]): Promise<void> {
+    const objetivo = alarmas.find((a) => a.id === id);
+    if (!objetivo) return;
+
+    await cancelarNotificaciones(objetivo.notificacionIds);
+    let notificacionIds: string[] = [];
+    if (objetivo.activa) {
+      const permitido = await prepararNotificaciones();
+      if (!permitido) {
+        throw new Error('Necesito permiso para mostrar notificaciones. Puede activarlo en los Ajustes del teléfono.');
+      }
+      notificacionIds = await programarNotificaciones(nombre, hora, minuto, dias);
+    }
+
+    await persistir(
+      alarmas.map((a) => (a.id === id ? { ...a, nombre, hora, minuto, dias, notificacionIds } : a))
+    );
+  }
+
   async function eliminar(id: string): Promise<void> {
     const objetivo = alarmas.find((a) => a.id === id);
     if (objetivo) await cancelarNotificaciones(objetivo.notificacionIds);
     await persistir(alarmas.filter((a) => a.id !== id));
   }
 
-  return { alarmas, cargando, crear, alternar, eliminar };
+  return { alarmas, cargando, crear, editar, alternar, eliminar };
 }

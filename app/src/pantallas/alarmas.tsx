@@ -31,6 +31,7 @@ type Props = {
   alarmas: Alarma[];
   cargando: boolean;
   onCrear: (nombre: string, hora: number, minuto: number, dias: number[]) => Promise<void>;
+  onEditar: (id: string, nombre: string, hora: number, minuto: number, dias: number[]) => Promise<void>;
   onAlternar: (id: string) => Promise<void>;
   onEliminar: (id: string) => Promise<void>;
   onVolver: () => void;
@@ -42,11 +43,12 @@ function ajustar(valor: number, delta: number, maximo: number): number {
   return (valor + delta + maximo) % maximo;
 }
 
-// Gestión de alarmas de medicamentos (lista y creación), con acento naranjo.
+// Gestión de alarmas de medicamentos (lista, creación y edición), con acento naranjo.
 export function PantallaAlarmas({
   alarmas,
   cargando,
   onCrear,
+  onEditar,
   onAlternar,
   onEliminar,
   onVolver,
@@ -54,6 +56,7 @@ export function PantallaAlarmas({
   preparando,
 }: Props) {
   const [creando, setCreando] = useState(false);
+  const [editando, setEditando] = useState<Alarma | null>(null);
   const [errorLista, setErrorLista] = useState('');
 
   const alternarAlarma = async (id: string) => {
@@ -80,16 +83,23 @@ export function PantallaAlarmas({
     ]);
   };
 
-  if (creando) {
+  if (creando || editando) {
     return (
       <FormularioAlarma
+        inicial={editando}
         onCancelar={() => {
           callar();
           setCreando(false);
+          setEditando(null);
         }}
         onGuardar={async (nombre, hora, minuto, dias) => {
-          await onCrear(nombre, hora, minuto, dias);
-          setCreando(false);
+          if (editando) {
+            await onEditar(editando.id, nombre, hora, minuto, dias);
+            setEditando(null);
+          } else {
+            await onCrear(nombre, hora, minuto, dias);
+            setCreando(false);
+          }
         }}
       />
     );
@@ -157,6 +167,19 @@ export function PantallaAlarmas({
           <View style={estilos.accionesTarjeta}>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={`Editar alarma ${a.nombre}`}
+              onPress={() => {
+                setErrorLista('');
+                setEditando(a);
+              }}
+              style={({ pressed }) => [estilos.botonAccion, estilos.botonEditar, pressed && { opacity: 0.85 }]}
+            >
+              <Ionicons name="create" size={24} color={COLORES.naranja} />
+              <Text style={[estilos.textoAccion, { color: COLORES.naranja }]}>Editar</Text>
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
               accessibilityLabel={a.activa ? `Pausar alarma ${a.nombre}` : `Activar alarma ${a.nombre}`}
               onPress={() => alternarAlarma(a.id)}
               style={({ pressed }) => [
@@ -192,16 +215,18 @@ export function PantallaAlarmas({
 }
 
 function FormularioAlarma({
+  inicial,
   onCancelar,
   onGuardar,
 }: {
+  inicial: Alarma | null;
   onCancelar: () => void;
   onGuardar: (nombre: string, hora: number, minuto: number, dias: number[]) => Promise<void>;
 }) {
-  const [nombre, setNombre] = useState('');
-  const [hora, setHora] = useState(HORA_INICIAL);
-  const [minuto, setMinuto] = useState(MINUTO_INICIAL);
-  const [dias, setDias] = useState<number[]>(DIAS_SEMANA.map((d) => d.numero));
+  const [nombre, setNombre] = useState(inicial?.nombre ?? '');
+  const [hora, setHora] = useState(inicial?.hora ?? HORA_INICIAL);
+  const [minuto, setMinuto] = useState(inicial?.minuto ?? MINUTO_INICIAL);
+  const [dias, setDias] = useState<number[]>(inicial?.dias ?? DIAS_SEMANA.map((d) => d.numero));
   const [enfocado, setEnfocado] = useState(false);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
@@ -254,7 +279,7 @@ function FormularioAlarma({
         <ScrollView contentContainerStyle={[base.contenido, { flexGrow: 1 }]} keyboardShouldPersistTaps="handled">
           <Boton texto="Volver" icono="chevron-back" compacto alto={64} tam={26} onPress={onCancelar} />
           <Text accessibilityRole="header" style={texto.titulo}>
-            Nueva alarma
+            {inicial ? 'Editar alarma' : 'Nueva alarma'}
           </Text>
 
           <View style={estilos.campo}>
@@ -344,7 +369,7 @@ function FormularioAlarma({
 
           <View style={base.espacio} />
           <Boton
-            texto={guardando ? 'Guardando...' : 'Guardar alarma'}
+            texto={guardando ? 'Guardando...' : inicial ? 'Guardar cambios' : 'Guardar alarma'}
             variante="naranja"
             icono="alarm"
             alto={96}
@@ -408,17 +433,19 @@ const estilos = StyleSheet.create({
   estadoChip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 },
   estadoTexto: { fontFamily: FUENTE.negrita, fontSize: 22 },
   nombreAlarma: { fontFamily: FUENTE.negrita, fontSize: 28, lineHeight: 34, color: COLORES.texto },
-  accionesTarjeta: { flexDirection: 'row', gap: 12, marginTop: 4 },
+  accionesTarjeta: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 },
   botonAccion: {
     flex: 1,
+    minWidth: '28%',
     minHeight: 64,
     borderRadius: 18,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
   },
+  botonEditar: { backgroundColor: COLORES.naranjaClaro, borderWidth: 2, borderColor: COLORES.naranja },
   botonBorrar: { backgroundColor: COLORES.rojoClaro },
   textoAccion: { fontFamily: FUENTE.negrita, fontSize: 22 },
   campo: { gap: 8 },

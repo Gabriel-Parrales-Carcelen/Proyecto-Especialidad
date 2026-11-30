@@ -34,7 +34,18 @@ export default function Principal() {
   const sinMovimiento = useReducirMovimiento();
 
   const voz = useVoz({
-    alResponder: (r) => {
+    alResponder: async (r) => {
+      if (r.accion === 'crear_alarma' && r.alarma) {
+        try {
+          await alarmas.crear(r.alarma.nombre, r.alarma.hora, r.alarma.minuto, r.alarma.dias);
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : 'No pude guardar la alarma.';
+          setFallo({ mensaje: msg, detalle: '' });
+          setPantalla('error');
+          decir(msg);
+          return;
+        }
+      }
       setRespuesta(r);
       setPantalla('asistente');
       decir(r.mensaje);
@@ -88,6 +99,7 @@ export default function Principal() {
           alarmas={alarmas.alarmas}
           cargando={alarmas.cargando}
           onCrear={alarmas.crear}
+          onEditar={alarmas.editar}
           onAlternar={alarmas.alternar}
           onEliminar={alarmas.eliminar}
           onVolver={irAInicio}
@@ -116,6 +128,10 @@ export default function Principal() {
           onVolver={irAInicio}
           onHablar={voz.empezar}
           onRepetir={() => decir(respuesta.mensaje)}
+          onVerAlarmas={() => {
+            callar();
+            setPantalla('alarmas');
+          }}
           preparando={preparando}
         />
       ) : null;
