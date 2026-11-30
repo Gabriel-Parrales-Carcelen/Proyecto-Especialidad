@@ -2,7 +2,7 @@
 
 Aplicación móvil con asistente de voz para **adultos mayores de 80 años o más**. Permite consultar
 medicamentos por farmacia, acceder a trámites y programar alarmas de medicinas hablando, sin depender
-de otra persona. Proyecto final de la carrera Técnico en Informática (AIEP).
+de otra persona. Proyecto final de la carrera **Técnico en Programación y Análisis de Sistemas** (AIEP).
 
 > **Estado:** prototipo funcional (MVP). Las farmacias (**Doctora Sima**, **Farmacia CruzRoja** y
 > **Farmacias Ahumados**), sus precios y el stock son **datos simulados**, y no hay integración real con
@@ -157,4 +157,4 @@ El perfil `preview` genera un `.apk` instalable directamente. Antes de compilar,
 
 ## Autor
 
-Gabriel Parrales Carcelen — Técnico en Informática, AIEP.
+Gabriel Parrales Carcelen — Técnico en Programación y Análisis de Sistemas, AIEP.
