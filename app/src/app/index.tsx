@@ -7,10 +7,12 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 
 import { despertarServidor } from '@/api';
+import { useAlarmas } from '@/hooks/use-alarmas';
 import { useCatalogo } from '@/hooks/use-catalogo';
 import { usePerfil } from '@/hooks/use-perfil';
 import { useReducirMovimiento } from '@/hooks/use-reducir-movimiento';
 import { useVoz } from '@/hooks/use-voz';
+import { PantallaAlarmas } from '@/pantallas/alarmas';
 import { PantallaCatalogo } from '@/pantallas/catalogo';
 import { PantallaError } from '@/pantallas/error';
 import { PantallaEscuchando } from '@/pantallas/escuchando';
@@ -27,6 +29,7 @@ export default function Principal() {
   const [respuesta, setRespuesta] = useState<RespuestaVoz | null>(null);
   const [fallo, setFallo] = useState({ mensaje: '', detalle: '' });
   const perfil = usePerfil();
+  const alarmas = useAlarmas();
   const catalogo = useCatalogo();
   const sinMovimiento = useReducirMovimiento();
 
@@ -79,6 +82,19 @@ export default function Principal() {
   }
 
   switch (pantalla) {
+    case 'alarmas':
+      return (
+        <PantallaAlarmas
+          alarmas={alarmas.alarmas}
+          cargando={alarmas.cargando}
+          onCrear={alarmas.crear}
+          onAlternar={alarmas.alternar}
+          onEliminar={alarmas.eliminar}
+          onVolver={irAInicio}
+          onHablar={voz.empezar}
+          preparando={preparando}
+        />
+      );
     case 'medicamentos':
     case 'tramites':
       return (
@@ -118,6 +134,10 @@ export default function Principal() {
         <PantallaInicio
           nombre={perfil.datos.nombre}
           onAbrir={abrir}
+          onAbrirAlarmas={() => {
+            callar();
+            setPantalla('alarmas');
+          }}
           onHablar={voz.empezar}
           preparando={preparando}
         />

@@ -7,21 +7,28 @@ import { base, texto } from '@/estilos';
 import { COLORES, FUENTE } from '@/tema';
 import type { Medicamento, Tramite } from '@/tipos';
 
-export function TarjetaOpcion({ icono, titulo, detalle, onPress }: {
+export function TarjetaOpcion({ icono, titulo, detalle, onPress, tono = 'azul' }: {
   icono: NombreIcono;
   titulo: string;
   detalle: string;
   onPress: () => void;
+  tono?: 'azul' | 'naranja';
 }) {
+  const esNaranja = tono === 'naranja';
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={titulo}
       onPress={onPress}
-      style={({ pressed }) => [base.tarjeta, estilos.opcion, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [
+        base.tarjeta,
+        estilos.opcion,
+        esNaranja && { borderColor: COLORES.naranja },
+        pressed && { opacity: 0.85 },
+      ]}
     >
-      <View style={estilos.opcionIcono}>
-        <Ionicons name={icono} size={38} color={COLORES.azul} />
+      <View style={[estilos.opcionIcono, esNaranja && { backgroundColor: COLORES.naranjaClaro }]}>
+        <Ionicons name={icono} size={38} color={esNaranja ? COLORES.naranja : COLORES.azul} />
       </View>
       <View style={base.llena}>
         <Text style={estilos.opcionTitulo}>{titulo}</Text>

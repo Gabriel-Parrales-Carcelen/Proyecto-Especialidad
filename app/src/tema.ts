@@ -3,6 +3,7 @@ export const COLORES = {
   azul: '#0B3D91',
   azulOscuro: '#0B2A5B',
   naranja: '#B54708',
+  naranjaClaro: '#FDEEE3',
   crema: '#F7F4EE',
   texto: '#14213D',
   gris: '#3B4658',

@@ -18,7 +18,17 @@ export type Perfil = {
   edad: number;
 };
 
-export type Pantalla = 'inicio' | 'medicamentos' | 'tramites' | 'asistente' | 'error';
+export type Alarma = {
+  id: string;
+  nombre: string;
+  hora: number;
+  minuto: number;
+  dias: number[]; // 1 = Domingo .. 7 = Sábado (formato de expo-notifications)
+  activa: boolean;
+  notificacionIds: string[];
+};
+
+export type Pantalla = 'inicio' | 'medicamentos' | 'tramites' | 'alarmas' | 'asistente' | 'error';
 export type Destino = 'medicamentos' | 'tramites';
 export type EstadoVoz = 'quieto' | 'preparando' | 'escuchando' | 'procesando';
 
