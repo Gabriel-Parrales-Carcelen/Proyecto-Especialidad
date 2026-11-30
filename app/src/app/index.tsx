@@ -7,7 +7,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 
 import { despertarServidor } from '@/api';
-import { useAlarmas } from '@/hooks/use-alarmas';
+import { buscarAlarma, DIAS_SEMANA, formatearHora, useAlarmas } from '@/hooks/use-alarmas';
 import { useCatalogo } from '@/hooks/use-catalogo';
 import { usePerfil } from '@/hooks/use-perfil';
 import { useReducirMovimiento } from '@/hooks/use-reducir-movimiento';
@@ -35,20 +35,57 @@ export default function Principal() {
 
   const voz = useVoz({
     alResponder: async (r) => {
-      if (r.accion === 'crear_alarma' && r.alarma) {
-        try {
-          await alarmas.crear(r.alarma.nombre, r.alarma.hora, r.alarma.minuto, r.alarma.dias);
-        } catch (e) {
-          const msg = e instanceof Error ? e.message : 'No pude guardar la alarma.';
-          setFallo({ mensaje: msg, detalle: '' });
-          setPantalla('error');
-          decir(msg);
-          return;
+      let respuestaFinal = r;
+      try {
+        if (r.accion === 'crear_alarma' && r.alarma && r.alarma.hora !== null) {
+          const dias = r.alarma.dias?.length ? r.alarma.dias : DIAS_SEMANA.map((d) => d.numero);
+          await alarmas.crear(r.alarma.nombre || 'Medicamento', r.alarma.hora, r.alarma.minuto ?? 0, dias);
+          respuestaFinal = { ...r, alarma: { ...r.alarma, dias } };
+        } else if (r.accion === 'editar_alarma' && r.alarma && r.alarma.hora !== null) {
+          const objetivo = buscarAlarma(alarmas.alarmas, r.alarma.nombre);
+          if (!objetivo) {
+            const msg =
+              alarmas.alarmas.length === 0
+                ? 'No tiene alarmas guardadas todavía.'
+                : 'No encontré esa alarma. Puede revisarla y editarla en Mis alarmas.';
+            respuestaFinal = { ...r, mensaje: msg, alarma: null, alarmaObjetivo: null };
+          } else {
+            const minuto = r.alarma.minuto ?? 0;
+            const dias = r.alarma.dias?.length ? r.alarma.dias : objetivo.dias;
+            await alarmas.editar(objetivo.id, objetivo.nombre, r.alarma.hora, minuto, dias);
+            respuestaFinal = {
+              ...r,
+              mensaje: `Listo, cambié la alarma de ${objetivo.nombre} a las ${formatearHora(r.alarma.hora, minuto)}.`,
+              alarmaObjetivo: { ...objetivo, hora: r.alarma.hora, minuto, dias },
+            };
+          }
+        } else if (r.accion === 'eliminar_alarma') {
+          const objetivo = buscarAlarma(alarmas.alarmas, r.alarma?.nombre, r.alarma?.hora, r.alarma?.minuto);
+          if (!objetivo) {
+            const msg =
+              alarmas.alarmas.length === 0
+                ? 'No tiene alarmas guardadas para borrar.'
+                : 'No encontré esa alarma. Puede revisarla en Mis alarmas.';
+            respuestaFinal = { ...r, mensaje: msg, alarmaObjetivo: null };
+          } else {
+            respuestaFinal = {
+              ...r,
+              mensaje: `¿Quiere borrar la alarma de ${objetivo.nombre} de las ${formatearHora(objetivo.hora, objetivo.minuto)}?`,
+              alarmaObjetivo: objetivo,
+            };
+          }
         }
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : 'No pude actualizar la alarma.';
+        setFallo({ mensaje: msg, detalle: '' });
+        setPantalla('error');
+        decir(msg);
+        return;
       }
-      setRespuesta(r);
+
+      setRespuesta(respuestaFinal);
       setPantalla('asistente');
-      decir(r.mensaje);
+      decir(respuestaFinal.mensaje);
     },
     alFallar: (mensaje, detalle) => {
       setFallo({ mensaje, detalle });
@@ -131,6 +168,15 @@ export default function Principal() {
           onVerAlarmas={() => {
             callar();
             setPantalla('alarmas');
+          }}
+          onConfirmarEliminar={async (id) => {
+            await alarmas.eliminar(id);
+            decir('Listo, borré la alarma.');
+            setPantalla('alarmas');
+          }}
+          onCancelarEliminar={() => {
+            decir('De acuerdo, mantengo la alarma.');
+            setPantalla('inicio');
           }}
           preparando={preparando}
         />

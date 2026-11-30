@@ -15,11 +15,36 @@ type Props = {
   onHablar: () => void;
   onRepetir: () => void;
   onVerAlarmas: () => void;
+  onConfirmarEliminar: (id: string) => void;
+  onCancelarEliminar: () => void;
   preparando: boolean;
 };
 
 // Lo que la persona dijo, la respuesta del asistente y los resultados
-export function PantallaRespuesta({ respuesta, onVolver, onHablar, onRepetir, onVerAlarmas, preparando }: Props) {
+export function PantallaRespuesta({
+  respuesta,
+  onVolver,
+  onHablar,
+  onRepetir,
+  onVerAlarmas,
+  onConfirmarEliminar,
+  onCancelarEliminar,
+  preparando,
+}: Props) {
+  const alarmaMostrada =
+    respuesta.alarmaObjetivo ??
+    (respuesta.alarma && respuesta.alarma.hora !== null
+      ? {
+          nombre: respuesta.alarma.nombre || 'Medicamento',
+          hora: respuesta.alarma.hora,
+          minuto: respuesta.alarma.minuto ?? 0,
+          dias: respuesta.alarma.dias ?? [],
+          activa: true,
+        }
+      : null);
+
+  const esAlarmaGuardada = respuesta.accion === 'crear_alarma' || respuesta.accion === 'editar_alarma';
+
   return (
     <PantallaConPie pie={<BotonHablar texto="Hablar otra vez" alto={96} onPress={onHablar} preparando={preparando} />}>
       <Boton texto="Volver" icono="chevron-back" compacto alto={64} tam={26} onPress={onVolver} />
@@ -34,21 +59,44 @@ export function PantallaRespuesta({ respuesta, onVolver, onHablar, onRepetir, on
         </Text>
         <Boton texto="Escuchar de nuevo" variante="blanco" icono="volume-high" alto={72} tam={26} onPress={onRepetir} />
       </View>
-      {respuesta.accion === 'crear_alarma' && respuesta.alarma && (
+      {esAlarmaGuardada && alarmaMostrada && (
         <View style={[base.tarjeta, estilos.tarjetaAlarma]}>
           <View style={estilos.filaAlarma}>
             <Text style={estilos.horaAlarma}>
-              {formatearHora(respuesta.alarma.hora, respuesta.alarma.minuto)}
+              {formatearHora(alarmaMostrada.hora, alarmaMostrada.minuto)}
             </Text>
             <View style={estilos.chipAlarma}>
-              <Ionicons name="notifications" size={24} color={COLORES.naranja} />
-              <Text style={estilos.chipAlarmaTexto}>Activa</Text>
+              <Ionicons name={alarmaMostrada.activa ? 'notifications' : 'notifications-off'} size={24} color={COLORES.naranja} />
+              <Text style={estilos.chipAlarmaTexto}>{alarmaMostrada.activa ? 'Activa' : 'Pausada'}</Text>
             </View>
           </View>
-          <Text style={estilos.nombreAlarma}>{respuesta.alarma.nombre}</Text>
-          <Text style={texto.parrafo}>{resumirDias(respuesta.alarma.dias)}</Text>
+          <Text style={estilos.nombreAlarma}>{alarmaMostrada.nombre}</Text>
+          {alarmaMostrada.dias.length > 0 && <Text style={texto.parrafo}>{resumirDias(alarmaMostrada.dias)}</Text>}
           <Boton texto="Ver mis alarmas" variante="naranja" icono="alarm" alto={80} tam={28} onPress={onVerAlarmas} />
         </View>
+      )}
+      {respuesta.accion === 'eliminar_alarma' && respuesta.alarmaObjetivo && (
+        <View style={[base.tarjeta, estilos.tarjetaAlarma]}>
+          <View style={estilos.filaAlarma}>
+            <Text style={estilos.horaAlarma}>
+              {formatearHora(respuesta.alarmaObjetivo.hora, respuesta.alarmaObjetivo.minuto)}
+            </Text>
+          </View>
+          <Text style={estilos.nombreAlarma}>{respuesta.alarmaObjetivo.nombre}</Text>
+          <Text style={texto.parrafo}>{resumirDias(respuesta.alarmaObjetivo.dias)}</Text>
+          <Boton
+            texto="Sí, borrar alarma"
+            variante="naranja"
+            icono="trash"
+            alto={88}
+            tam={28}
+            onPress={() => onConfirmarEliminar(respuesta.alarmaObjetivo!.id)}
+          />
+          <Boton texto="No, mantener" variante="azul" icono="close" alto={76} tam={26} onPress={onCancelarEliminar} />
+        </View>
+      )}
+      {(esAlarmaGuardada || respuesta.accion === 'eliminar_alarma') && !alarmaMostrada && !respuesta.alarmaObjetivo && (
+        <Boton texto="Ver mis alarmas" variante="naranja" icono="alarm" alto={80} tam={28} onPress={onVerAlarmas} />
       )}
       {respuesta.accion === 'buscar_medicamento' &&
         (respuesta.resultados as Medicamento[]).map((m) => <TarjetaMedicamento key={m.id} m={m} />)}

@@ -34,9 +34,9 @@ export type EstadoVoz = 'quieto' | 'preparando' | 'escuchando' | 'procesando';
 
 export type AlarmaVoz = {
   nombre: string;
-  hora: number;
-  minuto: number;
-  dias: number[];
+  hora: number | null;
+  minuto: number | null;
+  dias?: number[] | null;
 };
 
 export type RespuestaVoz = {
@@ -45,4 +45,5 @@ export type RespuestaVoz = {
   mensaje: string;
   resultados: (Medicamento | Tramite)[];
   alarma?: AlarmaVoz | null;
+  alarmaObjetivo?: Alarma | null;
 };

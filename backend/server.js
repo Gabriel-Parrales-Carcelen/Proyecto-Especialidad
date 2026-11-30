@@ -99,6 +99,33 @@ function armarRespuesta(accion, consulta, alarma = null) {
     };
   }
 
+  if (accion === 'editar_alarma') {
+    if (!alarma) {
+      return {
+        accion,
+        mensaje: 'No alcancé a entender el nuevo horario. ¿A qué hora quiere cambiar la alarma?',
+        resultados: [],
+        alarma: null,
+      };
+    }
+    const horaTexto = `${String(alarma.hora).padStart(2, '0')}:${String(alarma.minuto).padStart(2, '0')}`;
+    return {
+      accion,
+      mensaje: `Listo, cambié el horario a las ${horaTexto}.`,
+      resultados: [],
+      alarma,
+    };
+  }
+
+  if (accion === 'eliminar_alarma') {
+    return {
+      accion,
+      mensaje: 'Confirme si quiere borrar esta alarma.',
+      resultados: [],
+      alarma: alarma || { nombre: '', hora: null, minuto: null },
+    };
+  }
+
   if (accion === 'buscar_medicamento') {
     const resultados = buscarMedicamentos(consulta);
     let mensaje = 'No encontré ese medicamento. ¿Puede decir el nombre más despacio?';

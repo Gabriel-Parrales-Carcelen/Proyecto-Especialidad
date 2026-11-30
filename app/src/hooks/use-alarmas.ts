@@ -30,6 +30,47 @@ export function resumirDias(dias: number[]): string {
     .join(', ');
 }
 
+function normalizarTexto(texto: string): string {
+  return texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+export function buscarAlarma(
+  alarmas: Alarma[],
+  nombre?: string,
+  hora?: number | null,
+  minuto?: number | null
+): Alarma | null {
+  if (alarmas.length === 0) return null;
+  const nombreNorm = nombre ? normalizarTexto(nombre) : '';
+  let candidatas = alarmas;
+
+  if (nombreNorm) {
+    const porNombre = candidatas.filter((a) => {
+      const actual = normalizarTexto(a.nombre);
+      return actual.includes(nombreNorm) || nombreNorm.includes(actual);
+    });
+    if (porNombre.length > 0) candidatas = porNombre;
+    else if (hora === null || hora === undefined) return null;
+  }
+
+  if (hora !== null && hora !== undefined) {
+    const porHora = candidatas.filter((a) => a.hora === hora);
+    if (porHora.length === 0) return null;
+    if (minuto !== null && minuto !== undefined) {
+      const exacta = porHora.find((a) => a.minuto === minuto);
+      if (exacta) return exacta;
+    }
+    return porHora[0];
+  }
+
+  if (!nombreNorm && alarmas.length > 1) return null;
+  return candidatas[0] ?? null;
+}
+
 if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
