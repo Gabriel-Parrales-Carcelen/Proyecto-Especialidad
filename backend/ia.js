@@ -9,6 +9,7 @@ const { db, normalizar } = require('./db');
 
 const ACCIONES = [
   'buscar_medicamento',
+  'ordenar_medicamentos',
   'ver_tramite',
   'crear_alarma',
   'editar_alarma',
@@ -18,13 +19,15 @@ const ACCIONES = [
   'no_entendido',
 ];
 const DIAS_TODOS = [2, 3, 4, 5, 6, 7, 1];
+const ORDENES = ['precio_asc', 'precio_desc'];
 
 const INSTRUCCIONES = `Eres el asistente de voz de una app para adultos mayores de 80 años en Chile.
 Recibirás una frase dicha por el usuario. Tu única tarea es clasificarla.
 Responde SOLO con un JSON: {"accion": "...", "consulta": "..."}
 
 Acciones posibles:
-- buscar_medicamento: quiere buscar o comprar un medicamento. "consulta" es solo el nombre del medicamento.
+- buscar_medicamento: quiere buscar o comprar un medicamento, o preguntar si una farmacia específica tiene un medicamento. "consulta" es solo el nombre del medicamento. Si menciona una farmacia (Farmacias Ahumados, Farmacia CruzRoja o Doctora Sima), agrega "farmacia": "nombre exacto de la farmacia". Si además pide orden por precio, agrega "orden": "precio_asc" (más barata primero) o "precio_desc" (más cara primero).
+- ordenar_medicamentos: pide ordenar o filtrar los medicamentos o farmacias por precio sin nombrar un medicamento específico (ej: "pon las más caras primero", "ordénalas de la más barata a la más cara"). "consulta" vacía, y agrega "orden": "precio_asc" o "precio_desc".
 - ver_tramite: quiere hacer un trámite (pensión, AFP, Fonasa, ClaveÚnica, farmacia de turno, etc.). "consulta" es el tema en pocas palabras.
 - crear_alarma: quiere poner, crear o programar una alarma nueva para tomar su medicamento. "consulta" vacía, y agrega "alarma": {"nombre": "nombre del medicamento o alarma (máximo 40 letras, o 'Medicamento' si no lo dice)", "hora": entero 0 a 23 (o null si no dijo hora), "minuto": entero 0 a 59 (0 si no dijo minutos), "dias": arreglo de enteros (1=domingo, 2=lunes, 3=martes, 4=miércoles, 5=jueves, 6=viernes, 7=sábado; si dice todos los días o no especifica días usa [2,3,4,5,6,7,1])}.
 - editar_alarma: quiere cambiar la hora o los días de una alarma ya existente. "consulta" vacía, y agrega "alarma": {"nombre": "nombre de la alarma que quiere cambiar (o '' si no lo dice)", "hora": nueva hora entero 0 a 23 (o null si no dijo hora), "minuto": nuevo minuto entero 0 a 59 (0 si no dijo minutos), "dias": arreglo de enteros 1..7 solo si mencionó nuevos días, o null si no mencionó días}.
@@ -73,9 +76,11 @@ function validarAlarma(accion, raw) {
 function validarIntencion(obj) {
   const accion = ACCIONES.includes(obj?.accion) ? obj.accion : 'no_entendido';
   const consulta = typeof obj?.consulta === 'string' ? obj.consulta.slice(0, 60) : '';
+  const farmacia = typeof obj?.farmacia === 'string' ? obj.farmacia.trim().slice(0, 40) : '';
+  const orden = ORDENES.includes(obj?.orden) ? obj.orden : '';
   const esAlarma = accion === 'crear_alarma' || accion === 'editar_alarma' || accion === 'eliminar_alarma';
   const alarma = esAlarma ? validarAlarma(accion, obj?.alarma) : null;
-  return { accion, consulta, alarma };
+  return { accion, consulta, farmacia, orden, alarma };
 }
 
 // Llamada a Gemini con un modelo. "partes" es la lista de contenidos (texto y/o audio).
@@ -177,13 +182,26 @@ async function interpretarSimulado(texto) {
     const alarma = validarAlarma('crear_alarma', { nombre: 'Medicamento', hora: hora24, minuto, dias: DIAS_TODOS });
     return { accion: 'crear_alarma', consulta: '', alarma };
   }
+  const orden = /mas cara|cara.*barata|mayor precio/.test(t)
+    ? 'precio_desc'
+    : /mas barata|barata.*cara|menor precio/.test(t)
+      ? 'precio_asc'
+      : '';
+  const farmacia = t.includes('sima')
+    ? 'Doctora Sima'
+    : t.includes('cruz')
+      ? 'Farmacia CruzRoja'
+      : t.includes('ahumad')
+        ? 'Farmacias Ahumados'
+        : '';
   const meds = db.prepare('SELECT principio_activo FROM medicamentos').all();
   const encontrado = meds.find((m) => t.includes(normalizar(m.principio_activo)));
-  if (encontrado) return { accion: 'buscar_medicamento', consulta: encontrado.principio_activo, alarma: null };
-  if (/dosis|cuantas|dolor|sintoma|efecto|puedo tomar/.test(t)) return { accion: 'consulta_medica', consulta: '', alarma: null };
-  if (/pension|afp|fonasa|clave|farmacia|turno|tramite/.test(t)) return { accion: 'ver_tramite', consulta: t, alarma: null };
-  if (/ayuda|no se|que puedo/.test(t)) return { accion: 'ayuda', consulta: '', alarma: null };
-  return { accion: 'no_entendido', consulta: '', alarma: null };
+  if (encontrado) return { accion: 'buscar_medicamento', consulta: encontrado.principio_activo, farmacia, orden, alarma: null };
+  if (orden) return { accion: 'ordenar_medicamentos', consulta: '', farmacia: '', orden, alarma: null };
+  if (/dosis|cuantas|dolor|sintoma|efecto|puedo tomar/.test(t)) return { accion: 'consulta_medica', consulta: '', farmacia: '', orden: '', alarma: null };
+  if (/pension|afp|fonasa|clave|farmacia|turno|tramite/.test(t)) return { accion: 'ver_tramite', consulta: t, farmacia: '', orden: '', alarma: null };
+  if (/ayuda|no se|que puedo/.test(t)) return { accion: 'ayuda', consulta: '', farmacia: '', orden: '', alarma: null };
+  return { accion: 'no_entendido', consulta: '', farmacia: '', orden: '', alarma: null };
 }
 
 const PROVEEDORES = {

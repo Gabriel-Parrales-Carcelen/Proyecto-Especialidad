@@ -1,9 +1,20 @@
+export type OrdenPrecio = 'precio_asc' | 'precio_desc';
+
+export type FarmaciaPrecio = {
+  id: number;
+  nombre: string;
+  precio: number;
+  stock: number;
+  disponible: boolean;
+};
+
 export type Medicamento = {
   id: number;
   nombre: string;
   presentacion: string;
   precio: number;
   disponible: boolean;
+  farmacias?: FarmaciaPrecio[];
 };
 
 export type Tramite = {
@@ -44,6 +55,8 @@ export type RespuestaVoz = {
   accion: string;
   mensaje: string;
   resultados: (Medicamento | Tramite)[];
+  orden?: OrdenPrecio;
+  farmacia?: string;
   alarma?: AlarmaVoz | null;
   alarmaObjetivo?: Alarma | null;
 };

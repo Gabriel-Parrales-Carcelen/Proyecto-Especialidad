@@ -2,7 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
-const { buscarMedicamentos, listarTramites, buscarTramites, db } = require('./db');
+const { buscarMedicamentos, buscarFarmaciaPorNombre, listarTramites, buscarTramites, db } = require('./db');
 const { interpretar, interpretarAudio } = require('./ia');
 
 const app = express();
@@ -43,9 +43,9 @@ app.get('/salud', (req, res) => {
   res.json({ estado: 'ok' });
 });
 
-// Buscar medicamentos: GET /medicamentos?busqueda=paracetamol
+// Buscar medicamentos: GET /medicamentos?busqueda=paracetamol&orden=precio_asc
 app.get('/medicamentos', (req, res) => {
-  res.json(buscarMedicamentos(req.query.busqueda));
+  res.json(buscarMedicamentos(req.query.busqueda, { orden: req.query.orden }));
 });
 
 // Ver un medicamento: GET /medicamentos/3
@@ -80,7 +80,22 @@ const MENSAJES = {
 };
 
 // Convierte la intención en una respuesta. Los datos salen siempre de la base de datos.
-function armarRespuesta(accion, consulta, alarma = null) {
+function armarRespuesta(accion, consulta, alarma = null, extra = {}) {
+  const orden = extra.orden === 'precio_desc' ? 'precio_desc' : extra.orden === 'precio_asc' ? 'precio_asc' : '';
+
+  if (accion === 'ordenar_medicamentos') {
+    const ordenFinal = orden || 'precio_asc';
+    return {
+      accion,
+      orden: ordenFinal,
+      mensaje:
+        ordenFinal === 'precio_desc'
+          ? 'Listo, ordené los medicamentos con los más caros primero.'
+          : 'Listo, ordené los medicamentos del más barato al más caro.',
+      resultados: [],
+    };
+  }
+
   if (accion === 'crear_alarma') {
     if (!alarma) {
       return {
@@ -127,17 +142,37 @@ function armarRespuesta(accion, consulta, alarma = null) {
   }
 
   if (accion === 'buscar_medicamento') {
-    const resultados = buscarMedicamentos(consulta);
+    const ordenFinal = orden || 'precio_asc';
+    const resultados = buscarMedicamentos(consulta, { orden: ordenFinal });
+    const farmaciaPedida = extra.farmacia ? buscarFarmaciaPorNombre(extra.farmacia) : null;
     let mensaje = 'No encontré ese medicamento. ¿Puede decir el nombre más despacio?';
-    if (resultados.length === 1) {
+
+    if (resultados.length >= 1) {
       const m = resultados[0];
-      mensaje = m.disponible
-        ? `Encontré ${m.nombre}. Hay ${m.stock} disponibles y cuesta ${pesos(m.precio)} pesos.`
-        : `Encontré ${m.nombre}, pero por ahora no hay disponibles.`;
-    } else if (resultados.length > 1) {
-      mensaje = `Encontré ${resultados.length} medicamentos. El primero es ${resultados[0].nombre}.`;
+      if (farmaciaPedida) {
+        const enFarmacia = m.farmacias.find((f) => f.id === farmaciaPedida.id);
+        if (enFarmacia?.disponible) {
+          mensaje = `Sí, ${farmaciaPedida.nombre} tiene ${m.nombre} disponible a ${pesos(enFarmacia.precio)} pesos.`;
+        } else {
+          const alternativa = m.farmacias.find((f) => f.disponible);
+          mensaje = alternativa
+            ? `${farmaciaPedida.nombre} no tiene ${m.nombre} por ahora, pero sí hay en ${alternativa.nombre} a ${pesos(alternativa.precio)} pesos.`
+            : `${farmaciaPedida.nombre} no tiene ${m.nombre} disponible por ahora.`;
+        }
+      } else {
+        const disponibles = m.farmacias.filter((f) => f.disponible);
+        if (disponibles.length > 0) {
+          const destacada = disponibles[0];
+          mensaje =
+            ordenFinal === 'precio_desc'
+              ? `Encontré ${m.nombre}. La opción más cara es ${destacada.nombre} a ${pesos(destacada.precio)} pesos.`
+              : `Encontré ${m.nombre} desde ${pesos(destacada.precio)} pesos en ${destacada.nombre}.`;
+        } else {
+          mensaje = `Encontré ${m.nombre}, pero por ahora no hay disponible en ninguna farmacia.`;
+        }
+      }
     }
-    return { accion, mensaje, resultados };
+    return { accion, orden: ordenFinal, farmacia: farmaciaPedida?.nombre || '', mensaje, resultados };
   }
 
   if (accion === 'ver_tramite') {
@@ -157,8 +192,8 @@ app.post('/voz/interpretar', async (req, res, next) => {
     if (typeof texto !== 'string' || texto.trim().length === 0 || texto.length > 200) {
       return res.status(400).json({ error: 'Necesito una frase de hasta 200 letras.' });
     }
-    const { accion, consulta, alarma } = await interpretar(texto.trim());
-    res.json(armarRespuesta(accion, consulta, alarma));
+    const { accion, consulta, farmacia, orden, alarma } = await interpretar(texto.trim());
+    res.json(armarRespuesta(accion, consulta, alarma, { farmacia, orden }));
   } catch (error) {
     next(error);
   }
@@ -188,7 +223,10 @@ app.post('/voz/audio', express.raw({ type: 'audio/*', limit: '2mb' }), async (re
     }
     res.json({
       transcripcion: intencion.transcripcion,
-      ...armarRespuesta(intencion.accion, intencion.consulta, intencion.alarma),
+      ...armarRespuesta(intencion.accion, intencion.consulta, intencion.alarma, {
+        farmacia: intencion.farmacia,
+        orden: intencion.orden,
+      }),
     });
   } catch (error) {
     next(error);

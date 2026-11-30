@@ -19,13 +19,14 @@ import { PantallaEscuchando } from '@/pantallas/escuchando';
 import { PantallaInicio } from '@/pantallas/inicio';
 import { PantallaRegistro } from '@/pantallas/registro';
 import { PantallaRespuesta } from '@/pantallas/respuesta';
-import type { Destino, Pantalla, RespuestaVoz } from '@/tipos';
+import type { Destino, OrdenPrecio, Pantalla, RespuestaVoz } from '@/tipos';
 import { callar, decir } from '@/voz/habla';
 
 // Pantalla principal: decide qué pantalla mostrar. La lógica vive en los hooks.
 export default function Principal() {
   const [fuentesListas, errorFuentes] = useFonts({ AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold });
   const [pantalla, setPantalla] = useState<Pantalla>('inicio');
+  const [ordenPrecios, setOrdenPrecios] = useState<OrdenPrecio>('precio_asc');
   const [respuesta, setRespuesta] = useState<RespuestaVoz | null>(null);
   const [fallo, setFallo] = useState({ mensaje: '', detalle: '' });
   const perfil = usePerfil();
@@ -80,6 +81,25 @@ export default function Principal() {
         setFallo({ mensaje: msg, detalle: '' });
         setPantalla('error');
         decir(msg);
+        return;
+      }
+
+      if (r.orden === 'precio_asc' || r.orden === 'precio_desc') {
+        setOrdenPrecios(r.orden);
+      }
+      if (r.accion === 'ordenar_medicamentos') {
+        if (pantalla === 'medicamentos') {
+          decir(r.mensaje);
+          return;
+        }
+        if (pantalla === 'asistente' && respuesta?.accion === 'buscar_medicamento') {
+          setRespuesta({ ...respuesta, mensaje: r.mensaje });
+          decir(r.mensaje);
+          return;
+        }
+        setPantalla('medicamentos');
+        catalogo.cargar('medicamentos');
+        decir(r.mensaje);
         return;
       }
 
@@ -151,6 +171,8 @@ export default function Principal() {
           destino={pantalla}
           medicamentos={catalogo.medicamentos}
           tramites={catalogo.tramites}
+          orden={ordenPrecios}
+          onCambiarOrden={setOrdenPrecios}
           cargando={catalogo.cargando}
           error={catalogo.error}
           onVolver={irAInicio}
@@ -162,6 +184,8 @@ export default function Principal() {
       return respuesta ? (
         <PantallaRespuesta
           respuesta={respuesta}
+          orden={ordenPrecios}
+          onCambiarOrden={setOrdenPrecios}
           onVolver={irAInicio}
           onHablar={voz.empezar}
           onRepetir={() => decir(respuesta.mensaje)}

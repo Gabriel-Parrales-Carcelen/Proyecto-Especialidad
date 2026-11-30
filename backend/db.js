@@ -34,6 +34,22 @@ db.exec(`
     pasos TEXT NOT NULL,
     busqueda TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS farmacias (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    busqueda TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS precios_farmacia (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    medicamento_id INTEGER NOT NULL,
+    farmacia_id INTEGER NOT NULL,
+    precio INTEGER NOT NULL,
+    stock INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (medicamento_id) REFERENCES medicamentos(id),
+    FOREIGN KEY (farmacia_id) REFERENCES farmacias(id)
+  );
 `);
 
 // Datos SIMULADOS: precios y stock son inventados, solo para el prototipo.
@@ -49,6 +65,22 @@ const medicamentos = [
   ['Omeprazol 20 mg', 'Omeprazol', 'Caja de 14 cápsulas', 2290, 0],
   ['Ácido acetilsalicílico 100 mg', 'Ácido acetilsalicílico', 'Caja de 30 comprimidos', 1790, 18],
 ];
+
+const FARMACIAS = ['Farmacias Ahumados', 'Farmacia CruzRoja', 'Doctora Sima'];
+
+// Precios y stock simulados por medicamento [Ahumados, CruzRoja, Doctora Sima]
+const PRECIOS_POR_ACTIVO = {
+  Paracetamol: [[2490, 20], [1890, 15], [1390, 30]],
+  Loratadina: [[1990, 0], [1490, 10], [990, 18]],
+  'Losartán': [[5890, 9], [4690, 0], [3490, 12]],
+  Metformina: [[4190, 8], [3190, 14], [2390, 22]],
+  Atorvastatina: [[6990, 0], [5790, 0], [4490, 0]],
+  Enalapril: [[3190, 16], [2490, 12], [1790, 25]],
+  Amlodipino: [[3690, 7], [2890, 10], [2190, 14]],
+  Levotiroxina: [[4690, 5], [3890, 0], [2990, 8]],
+  Omeprazol: [[2890, 5], [2190, 0], [1790, 12]],
+  'Ácido acetilsalicílico': [[2290, 14], [1790, 20], [1290, 24]],
+};
 
 // Los enlaces apuntan a sitios oficiales. Los pasos son una guía general:
 // conviene revisarlos en cada sitio y afinarlos más adelante.
@@ -85,12 +117,44 @@ if (cantidad('tramites') === 0) {
   }
 }
 
+if (cantidad('farmacias') === 0) {
+  const insertar = db.prepare('INSERT INTO farmacias (nombre, busqueda) VALUES (?, ?)');
+  for (const nombre of FARMACIAS) {
+    insertar.run(nombre, normalizar(nombre));
+  }
+}
+
+if (cantidad('precios_farmacia') === 0) {
+  const filasMeds = db.prepare('SELECT id, principio_activo, precio, stock FROM medicamentos').all();
+  const filasFarmacias = db.prepare('SELECT id, nombre FROM farmacias ORDER BY id').all();
+  const insertarPrecio = db.prepare(
+    'INSERT INTO precios_farmacia (medicamento_id, farmacia_id, precio, stock) VALUES (?, ?, ?, ?)'
+  );
+
+  for (const med of filasMeds) {
+    const tabla = PRECIOS_POR_ACTIVO[med.principio_activo];
+    filasFarmacias.forEach((farm, idx) => {
+      const [precio, stock] = tabla?.[idx] ?? [med.precio, med.stock];
+      insertarPrecio.run(med.id, farm.id, precio, stock);
+    });
+  }
+}
+
 // ---------- Funciones de búsqueda (las usan la API y el asistente de voz) ----------
 
-function buscarMedicamentos(texto) {
+function buscarFarmaciaPorNombre(texto) {
+  const termino = normalizar(String(texto || '').slice(0, 50));
+  if (!termino) return null;
+  const filas = db.prepare('SELECT id, nombre, busqueda FROM farmacias').all();
+  return filas.find((f) => f.busqueda.includes(termino) || termino.includes(f.busqueda) || (termino.includes('ahumad') && f.busqueda.includes('ahumad')) || (termino.includes('cruz') && f.busqueda.includes('cruz')) || (termino.includes('sima') && f.busqueda.includes('sima'))) ?? null;
+}
+
+function buscarMedicamentos(texto, opciones = {}) {
   const limpio = String(texto || '').slice(0, 50); // largo máximo
   // Se escapan los comodines de LIKE (% y _) para que no cambien la búsqueda
   const termino = normalizar(limpio).replace(/[\\%_]/g, '\\$&');
+  const orden = opciones.orden === 'precio_desc' ? 'precio_desc' : 'precio_asc';
+
   const filas = db
     .prepare(
       `SELECT id, nombre, principio_activo, presentacion, precio, stock
@@ -100,7 +164,34 @@ function buscarMedicamentos(texto) {
        LIMIT 20`
     )
     .all(`%${termino}%`);
-  return filas.map((f) => ({ ...f, disponible: f.stock > 0 }));
+
+  const consultaFarmacias = db.prepare(
+    `SELECT f.id, f.nombre, pf.precio, pf.stock
+     FROM precios_farmacia pf
+     JOIN farmacias f ON f.id = pf.farmacia_id
+     WHERE pf.medicamento_id = ?`
+  );
+
+  const resultados = filas.map((f) => {
+    const farmacias = consultaFarmacias
+      .all(f.id)
+      .map((pf) => ({ ...pf, disponible: pf.stock > 0 }))
+      .sort((a, b) => (orden === 'precio_desc' ? b.precio - a.precio : a.precio - b.precio));
+
+    const disponibles = farmacias.filter((pf) => pf.disponible);
+    const referencia = disponibles.length > 0 ? disponibles : farmacias;
+    const precioReferencia = referencia.length > 0 ? referencia[0].precio : f.precio;
+
+    return {
+      ...f,
+      precio: precioReferencia,
+      disponible: disponibles.length > 0,
+      farmacias,
+    };
+  });
+
+  resultados.sort((a, b) => (orden === 'precio_desc' ? b.precio - a.precio : a.precio - b.precio));
+  return resultados;
 }
 
 function listarTramites() {
@@ -118,4 +209,4 @@ function buscarTramites(texto) {
     .map(({ busqueda, ...resto }) => resto);
 }
 
-module.exports = { db, normalizar, buscarMedicamentos, listarTramites, buscarTramites };
+module.exports = { db, normalizar, buscarMedicamentos, buscarFarmaciaPorNombre, listarTramites, buscarTramites };
