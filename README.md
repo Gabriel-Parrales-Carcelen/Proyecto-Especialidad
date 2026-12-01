@@ -85,18 +85,6 @@ cp .env.example .env     # en Windows: copy .env.example .env  (y completa la cl
 npm start
 ```
 
-Variables de entorno (`backend/.env`, nunca se sube a GitHub):
-
-| Variable | Descripción |
-|---|---|
-| `GEMINI_API_KEY` | Clave de la API de Gemini |
-| `GEMINI_MODEL` | Modelo principal (por ejemplo `gemini-3.5-flash-lite`) |
-| `GEMINI_MODEL_RESPALDO` | Modelo que se usa si el principal está saturado (opcional) |
-| `IA_PROVEEDOR` | `gemini` o `simulado` (el modo simulado no usa internet, pero no entiende audio) |
-| `PORT` | Puerto del servidor (por defecto 3000; en Render lo asigna la plataforma) |
-
-Para comprobar que funciona: `http://localhost:3000/salud` debe responder `{"estado":"ok"}`.
-
 **App**
 
 ```bash
