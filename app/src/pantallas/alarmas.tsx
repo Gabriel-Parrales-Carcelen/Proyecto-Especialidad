@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Keyboard,
   KeyboardAvoidingView,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -32,6 +34,8 @@ import { callar, decir } from '@/voz/habla';
 
 const HORA_INICIAL = 8;
 const MINUTO_INICIAL = 0;
+const ALTO_ITEM_RUEDA = 56;
+const CORTOS_DIA = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'] as const;
 
 type Vista = 'hoy' | 'lista';
 
@@ -50,8 +54,69 @@ type Props = {
   preparando: boolean;
 };
 
-function ajustar(valor: number, delta: number, maximo: number): number {
-  return (valor + delta + maximo) % maximo;
+// Rueda deslizable estilo iPhone para elegir hora y minutos.
+function RuedaNumero({
+  etiqueta,
+  valor,
+  maximo,
+  alCambiar,
+}: {
+  etiqueta: string;
+  valor: number;
+  maximo: number;
+  alCambiar: (nuevo: number) => void;
+}) {
+  const refScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const opciones = Array.from({ length: maximo }, (_, i) => i);
+
+  useEffect(() => {
+    refScroll.current?.scrollTo({ y: valor * ALTO_ITEM_RUEDA, animated: false });
+  }, []);
+
+  const alSoltar = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y;
+    const indice = Math.max(0, Math.min(maximo - 1, Math.round(y / ALTO_ITEM_RUEDA)));
+    if (indice !== valor) alCambiar(indice);
+  };
+
+  return (
+    <View style={estilos.ruedaColumna}>
+      <Text style={estilos.ruedaEtiqueta}>{etiqueta}</Text>
+      <View style={estilos.ruedaVentana}>
+        <View pointerEvents="none" style={estilos.ruedaCentro} />
+        <ScrollView
+          ref={refScroll}
+          nestedScrollEnabled
+          showsVerticalScrollIndicator={false}
+          snapToInterval={ALTO_ITEM_RUEDA}
+          decelerationRate="fast"
+          onMomentumScrollEnd={alSoltar}
+          onScrollEndDrag={alSoltar}
+          contentContainerStyle={{ paddingVertical: ALTO_ITEM_RUEDA }}
+        >
+          {opciones.map((num) => {
+            const activo = num === valor;
+            return (
+              <Pressable
+                key={num}
+                accessibilityRole="button"
+                accessibilityLabel={`${etiqueta} ${String(num).padStart(2, '0')}`}
+                onPress={() => {
+                  alCambiar(num);
+                  refScroll.current?.scrollTo({ y: num * ALTO_ITEM_RUEDA, animated: true });
+                }}
+                style={estilos.ruedaItem}
+              >
+                <Text style={[estilos.ruedaNumero, activo && estilos.ruedaNumeroActivo]}>
+                  {String(num).padStart(2, '0')}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+    </View>
+  );
 }
 
 // Gestión de tomas diarias y alarmas de medicamentos.
@@ -451,40 +516,26 @@ function FormularioAlarma({
             <Text style={formulario.etiqueta}>Horario</Text>
             <View style={[base.tarjeta, estilos.cajaHora]}>
               <Text style={estilos.horaSelector}>{formatearHora(hora, minuto)}</Text>
-              <View style={estilos.filaControles}>
-                <SelectorUnidad
-                  etiqueta="Hora"
-                  alRestar={() => setHora((h) => ajustar(h, -1, 24))}
-                  alSumar={() => setHora((h) => ajustar(h, 1, 24))}
-                />
-                <SelectorUnidad
-                  etiqueta="Minutos"
-                  alRestar={() => setMinuto((m) => ajustar(m, -1, 60))}
-                  alSumar={() => setMinuto((m) => ajustar(m, 1, 60))}
-                />
+              <View style={estilos.filaRuedas}>
+                <RuedaNumero etiqueta="Hora" valor={hora} maximo={24} alCambiar={setHora} />
+                <Text style={estilos.dosPuntos}>:</Text>
+                <RuedaNumero etiqueta="Minutos" valor={minuto} maximo={60} alCambiar={setMinuto} />
               </View>
             </View>
           </View>
 
-          <View style={formulario.campo}>
+          <View style={[base.tarjeta, estilos.tarjetaDias]}>
             <View style={estilos.fila}>
-              <Text style={formulario.etiqueta}>Días que sonará</Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={alternarTodos}
-                style={({ pressed }) => [
-                  estilos.botonTodos,
-                  todosSeleccionados && { backgroundColor: COLORES.celesteClaro, borderColor: COLORES.celeste },
-                  pressed && { opacity: 0.85 },
-                ]}
-              >
-                <Text style={[estilos.textoTodos, todosSeleccionados && { color: COLORES.celeste }]}>
-                  {todosSeleccionados ? 'Quitar todos' : 'Todos'}
+              <Text style={estilos.tituloDias}>Días que sonará</Text>
+              <Pressable accessibilityRole="button" onPress={alternarTodos} style={estilos.accionTodos}>
+                <Text style={estilos.textoTodos}>
+                  {todosSeleccionados ? 'Quitar todos' : `${dias.length} ${dias.length === 1 ? 'día' : 'días'} · Todos`}
                 </Text>
+                <Ionicons name="chevron-forward" size={18} color={COLORES.celeste} />
               </Pressable>
             </View>
-            <View style={estilos.rejillaDias}>
-              {DIAS_SEMANA.map((d) => {
+            <View style={estilos.filaDiasSobria}>
+              {DIAS_SEMANA.map((d, idx) => {
                 const activo = dias.includes(d.numero);
                 return (
                   <Pressable
@@ -493,13 +544,10 @@ function FormularioAlarma({
                     accessibilityState={{ selected: activo }}
                     accessibilityLabel={d.largo}
                     onPress={() => alternarDia(d.numero)}
-                    style={({ pressed }) => [
-                      estilos.dia,
-                      activo && estilos.diaActivo,
-                      pressed && { opacity: 0.85 },
-                    ]}
+                    style={({ pressed }) => [estilos.diaColumna, pressed && { opacity: 0.7 }]}
                   >
-                    <Text style={[estilos.diaTexto, activo && { color: COLORES.blanco }]}>{d.corto}</Text>
+                    <Text style={[estilos.diaInicial, activo && { color: COLORES.texto }]}>{CORTOS_DIA[idx]}</Text>
+                    <View style={[estilos.diaPunto, activo && estilos.diaPuntoActivo]} />
                   </Pressable>
                 );
               })}
@@ -520,40 +568,6 @@ function FormularioAlarma({
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
-  );
-}
-
-function SelectorUnidad({
-  etiqueta,
-  alRestar,
-  alSumar,
-}: {
-  etiqueta: string;
-  alRestar: () => void;
-  alSumar: () => void;
-}) {
-  return (
-    <View style={estilos.unidad}>
-      <Text style={estilos.unidadEtiqueta}>{etiqueta}</Text>
-      <View style={estilos.unidadBotones}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Disminuir ${etiqueta}`}
-          onPress={alRestar}
-          style={({ pressed }) => [estilos.botonPaso, pressed && { opacity: 0.8 }]}
-        >
-          <Ionicons name="remove" size={32} color={COLORES.celeste} />
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Aumentar ${etiqueta}`}
-          onPress={alSumar}
-          style={({ pressed }) => [estilos.botonPaso, pressed && { opacity: 0.8 }]}
-        >
-          <Ionicons name="add" size={32} color={COLORES.celeste} />
-        </Pressable>
-      </View>
-    </View>
   );
 }
 
@@ -666,45 +680,49 @@ const estilos = StyleSheet.create({
   botonEditar: { backgroundColor: COLORES.celesteClaro, borderWidth: 2, borderColor: COLORES.celeste },
   botonBorrar: { backgroundColor: COLORES.rojoClaro },
   textoAccion: { fontFamily: FUENTE.negrita, fontSize: 22, flexShrink: 1 },
-  cajaHora: { borderColor: COLORES.celeste, alignItems: 'center', gap: 16 },
-  horaSelector: { fontFamily: FUENTE.negrita, fontSize: 48, color: COLORES.celeste },
-  filaControles: { flexDirection: 'row', width: '100%', gap: 12 },
-  unidad: { flex: 1, alignItems: 'center', gap: 8 },
-  unidadEtiqueta: { fontFamily: FUENTE.negrita, fontSize: 22, color: COLORES.texto },
-  unidadBotones: { flexDirection: 'row', width: '100%', gap: 8 },
-  botonPaso: {
-    flex: 1,
-    minWidth: 54,
-    minHeight: 64,
+  cajaHora: { borderColor: COLORES.borde, alignItems: 'center', gap: 12 },
+  horaSelector: { fontFamily: FUENTE.negrita, fontSize: 42, color: COLORES.celeste },
+  filaRuedas: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: '100%', gap: 12 },
+  dosPuntos: { fontFamily: FUENTE.negrita, fontSize: 38, color: COLORES.celeste, marginTop: 28 },
+  ruedaColumna: { flex: 1, alignItems: 'center', gap: 6 },
+  ruedaEtiqueta: { fontFamily: FUENTE.negrita, fontSize: 20, color: COLORES.gris },
+  ruedaVentana: {
+    width: '100%',
+    height: ALTO_ITEM_RUEDA * 3,
+    overflow: 'hidden',
     borderRadius: 18,
+    backgroundColor: COLORES.crema,
+    borderWidth: 1.5,
+    borderColor: COLORES.borde,
+  },
+  ruedaCentro: {
+    position: 'absolute',
+    left: 6,
+    right: 6,
+    top: ALTO_ITEM_RUEDA,
+    height: ALTO_ITEM_RUEDA,
+    borderRadius: 14,
     backgroundColor: COLORES.celesteClaro,
     borderWidth: 2,
     borderColor: COLORES.celeste,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  botonTodos: {
-    minHeight: 48,
-    paddingHorizontal: 16,
-    borderRadius: 16,
-    backgroundColor: COLORES.blanco,
+  ruedaItem: { height: ALTO_ITEM_RUEDA, alignItems: 'center', justifyContent: 'center' },
+  ruedaNumero: { fontFamily: FUENTE.normal, fontSize: 28, color: COLORES.gris },
+  ruedaNumeroActivo: { fontFamily: FUENTE.negrita, fontSize: 34, color: COLORES.celeste },
+  tarjetaDias: { gap: 16, paddingVertical: 18 },
+  tituloDias: { fontFamily: FUENTE.negrita, fontSize: 22, color: COLORES.texto },
+  accionTodos: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 4 },
+  textoTodos: { fontFamily: FUENTE.negrita, fontSize: 20, color: COLORES.celeste },
+  filaDiasSobria: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  diaColumna: { flex: 1, minHeight: 68, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  diaInicial: { fontFamily: FUENTE.negrita, fontSize: 20, color: COLORES.gris },
+  diaPunto: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: COLORES.crema,
     borderWidth: 2,
     borderColor: COLORES.borde,
-    justifyContent: 'center',
   },
-  textoTodos: { fontFamily: FUENTE.negrita, fontSize: 22, color: COLORES.texto },
-  rejillaDias: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  dia: {
-    minWidth: 72,
-    minHeight: 64,
-    paddingHorizontal: 14,
-    borderRadius: 18,
-    backgroundColor: COLORES.blanco,
-    borderWidth: 2,
-    borderColor: COLORES.borde,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  diaActivo: { backgroundColor: COLORES.celeste, borderColor: COLORES.celeste },
-  diaTexto: { fontFamily: FUENTE.negrita, fontSize: 22, color: COLORES.texto },
+  diaPuntoActivo: { backgroundColor: COLORES.celeste, borderColor: COLORES.celeste },
 });
