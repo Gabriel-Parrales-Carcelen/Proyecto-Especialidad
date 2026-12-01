@@ -66,7 +66,15 @@ export function BotonHablar({ onPress, preparando, texto = 'Hablar', alto = 88, 
 }
 
 const estilos = StyleSheet.create({
-  boton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, borderRadius: 24, paddingHorizontal: 16 },
+  boton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    borderRadius: 24,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+  },
   compacto: { alignSelf: 'flex-start', paddingHorizontal: 24, borderRadius: 20 },
-  texto: { fontFamily: FUENTE.negrita, textAlign: 'center' },
+  texto: { fontFamily: FUENTE.negrita, textAlign: 'center', flexShrink: 1 },
 });

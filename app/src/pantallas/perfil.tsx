@@ -145,10 +145,12 @@ export function PantallaPerfil({ perfil, enfoqueInicial = null, onActualizar, on
                 <Ionicons name="person" size={56} color={COLORES.azul} />
               </View>
             )}
-            <Text style={texto.parrafo}>Edad registrada: {perfil.edad} años</Text>
+            <Text style={texto.parrafo}>
+              Edad registrada: {perfil.edad} {perfil.edad === 1 ? 'año' : 'años'}
+            </Text>
             <View style={base.acciones}>
-              <Boton texto="Elegir foto de galería" variante="azul" icono="images" alto={76} tam={26} onPress={() => seleccionarFoto(false)} />
-              <Boton texto="Tomar foto con cámara" variante="naranja" icono="camera" alto={76} tam={26} onPress={() => seleccionarFoto(true)} />
+              <Boton texto="Elegir foto de galería" variante="azul" icono="images" alto={72} tam={23} onPress={() => seleccionarFoto(false)} />
+              <Boton texto="Tomar foto con cámara" variante="naranja" icono="camera" alto={72} tam={23} onPress={() => seleccionarFoto(true)} />
             </View>
           </View>
 
@@ -188,7 +190,7 @@ export function PantallaPerfil({ perfil, enfoqueInicial = null, onActualizar, on
             variante="azul"
             icono="checkmark"
             alto={88}
-            tam={28}
+            tam={26}
             onPress={guardarNombre}
           />
         </ScrollView>

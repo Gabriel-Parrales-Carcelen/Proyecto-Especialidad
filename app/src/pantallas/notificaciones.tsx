@@ -131,7 +131,7 @@ export function PantallaNotificaciones({
               variante="naranja"
               icono="notifications"
               alto={88}
-              tam={28}
+              tam={24}
               onPress={pedirPermiso}
             />
             {!puedePedirPermiso && (
@@ -140,7 +140,7 @@ export function PantallaNotificaciones({
                 variante="azul"
                 icono="settings"
                 alto={76}
-                tam={24}
+                tam={23}
                 onPress={() => Linking.openSettings()}
               />
             )}
@@ -181,7 +181,7 @@ const estilos = StyleSheet.create({
   tarjetaInterruptor: { gap: 12 },
   tarjetaBloqueada: { opacity: 0.6 },
   filaInterruptor: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  tituloInterruptor: { fontFamily: FUENTE.negrita, fontSize: 26, color: COLORES.texto },
+  tituloInterruptor: { fontFamily: FUENTE.negrita, fontSize: 24, color: COLORES.texto },
   pista: {
     width: ANCHO_PISTA,
     height: ALTO_PISTA,

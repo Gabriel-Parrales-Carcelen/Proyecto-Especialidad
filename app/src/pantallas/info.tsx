@@ -76,16 +76,16 @@ export function PantallaInfo({ tipo, onVolver }: { tipo: TipoInfo; onVolver: () 
               texto="Enviar correo"
               variante="azul"
               icono="mail"
-              alto={76}
-              tam={26}
+              alto={72}
+              tam={24}
               onPress={() => Linking.openURL('mailto:gfpc.pc@gmail.com').catch(() => {})}
             />
             <Boton
               texto="Llamar al 984571581"
               variante="naranja"
               icono="call"
-              alto={76}
-              tam={26}
+              alto={72}
+              tam={24}
               onPress={() => Linking.openURL('tel:984571581').catch(() => {})}
             />
           </View>

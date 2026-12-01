@@ -76,7 +76,7 @@ export function PantallaRespuesta({
           </View>
           <Text style={estilos.nombreAlarma}>{alarmaMostrada.nombre}</Text>
           {alarmaMostrada.dias.length > 0 && <Text style={texto.parrafo}>{resumirDias(alarmaMostrada.dias)}</Text>}
-          <Boton texto="Ver mis alarmas" variante="naranja" icono="alarm" alto={80} tam={28} onPress={onVerAlarmas} />
+          <Boton texto="Ver mis alarmas" variante="naranja" icono="alarm" alto={80} tam={25} onPress={onVerAlarmas} />
         </View>
       )}
       {respuesta.accion === 'eliminar_alarma' && respuesta.alarmaObjetivo && (
@@ -93,10 +93,10 @@ export function PantallaRespuesta({
             variante="naranja"
             icono="trash"
             alto={88}
-            tam={28}
+            tam={25}
             onPress={() => onConfirmarEliminar(respuesta.alarmaObjetivo!.id)}
           />
-          <Boton texto="No, mantener" variante="azul" icono="close" alto={76} tam={26} onPress={onCancelarEliminar} />
+          <Boton texto="No, mantener" variante="azul" icono="close" alto={76} tam={24} onPress={onCancelarEliminar} />
         </View>
       )}
       {(esAlarmaGuardada || respuesta.accion === 'eliminar_alarma') && !alarmaMostrada && !respuesta.alarmaObjetivo && (
@@ -119,7 +119,7 @@ const estilos = StyleSheet.create({
   mensaje: { backgroundColor: COLORES.azul, borderRadius: 24, padding: 24, gap: 16 },
   mensajeTexto: { fontFamily: FUENTE.negrita, fontSize: 32, lineHeight: 40, color: COLORES.blanco },
   tarjetaAlarma: { borderColor: COLORES.naranja, borderWidth: 3, gap: 10 },
-  filaAlarma: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  filaAlarma: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   horaAlarma: { fontFamily: FUENTE.negrita, fontSize: 38, color: COLORES.naranja },
   chipAlarma: {
     flexDirection: 'row',

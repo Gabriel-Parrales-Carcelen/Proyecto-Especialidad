@@ -190,9 +190,9 @@ const estilos = StyleSheet.create({
   opcionDetalle: { fontFamily: FUENTE.normal, fontSize: 21, color: COLORES.gris },
   nombre: { fontFamily: FUENTE.negrita, fontSize: 28, lineHeight: 34, color: COLORES.texto },
   precio: { fontFamily: FUENTE.negrita, fontSize: 34, color: COLORES.texto },
-  fila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  fila: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 16 },
-  chipTexto: { fontFamily: FUENTE.negrita, fontSize: 22 },
+  chipTexto: { fontFamily: FUENTE.negrita, fontSize: 22, flexShrink: 1 },
   filtro: { flexDirection: 'row', gap: 10 },
   filtroBoton: {
     flex: 1,
