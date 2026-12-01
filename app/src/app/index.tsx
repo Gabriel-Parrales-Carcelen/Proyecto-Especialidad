@@ -208,11 +208,14 @@ export default function Principal() {
       return (
         <PantallaAlarmas
           alarmas={alarmas.alarmas}
+          tomasHoy={alarmas.tomasHoy}
           cargando={alarmas.cargando}
           onCrear={alarmas.crear}
           onEditar={alarmas.editar}
           onAlternar={alarmas.alternar}
           onEliminar={alarmas.eliminar}
+          onMarcarTomada={alarmas.marcarTomada}
+          onDesmarcarTomada={alarmas.desmarcarTomada}
           onVolver={irAInicio}
           onHablar={voz.empezar}
           preparando={preparando}

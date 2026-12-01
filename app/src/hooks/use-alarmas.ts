@@ -7,9 +7,32 @@ import type { Alarma } from '@/tipos';
 
 const ARCHIVO_ALARMAS = 'alarmas.json';
 const ARCHIVO_PREF = 'notificaciones_pref.json';
+const ARCHIVO_TOMAS = 'tomas_hoy.json';
 const CLAVE_WEB = 'asistente_mayores_alarmas';
 const CLAVE_PREF_WEB = 'asistente_mayores_notif';
+const CLAVE_TOMAS_WEB = 'asistente_mayores_tomas';
 const CANAL_ALARMAS = 'alarmas-medicamentos';
+
+const DIAS_LARGOS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+];
+
+export function fechaHoyClave(fecha = new Date()): string {
+  const y = fecha.getFullYear();
+  const m = String(fecha.getMonth() + 1).padStart(2, '0');
+  const d = String(fecha.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function fechaHoyTexto(fecha = new Date()): string {
+  return `Hoy es ${DIAS_LARGOS[fecha.getDay()]}, ${fecha.getDate()} de ${MESES[fecha.getMonth()]}`;
+}
+
+export function diaSemanaHoy(fecha = new Date()): number {
+  return fecha.getDay() + 1; // 1 = Domingo .. 7 = Sábado
+}
 
 export const DIAS_SEMANA = [
   { numero: 2, corto: 'Lun', largo: 'lunes' },
@@ -152,6 +175,19 @@ async function leerNotificacionesActivas(): Promise<boolean> {
   return typeof leido?.activas === 'boolean' ? leido.activas : true;
 }
 
+type RegistroTomas = { fecha: string; tomas: Record<string, string> };
+
+async function leerTomasHoy(): Promise<Record<string, string>> {
+  const hoy = fechaHoyClave();
+  const leido = await leerJson<Partial<RegistroTomas>>(ARCHIVO_TOMAS, CLAVE_TOMAS_WEB, {});
+  if (leido?.fecha !== hoy || !leido.tomas || typeof leido.tomas !== 'object') return {};
+  return leido.tomas;
+}
+
+async function guardarTomasHoy(tomas: Record<string, string>): Promise<void> {
+  await guardarJson(ARCHIVO_TOMAS, CLAVE_TOMAS_WEB, { fecha: fechaHoyClave(), tomas });
+}
+
 async function verificarPermisoDispositivo(): Promise<{ granted: boolean; canAskAgain: boolean }> {
   if (Platform.OS === 'web') return { granted: true, canAskAgain: true };
   const res = await Notifications.getPermissionsAsync();
@@ -161,6 +197,7 @@ async function verificarPermisoDispositivo(): Promise<{ granted: boolean; canAsk
 // Administra las alarmas de medicamentos (almacenamiento local y notificaciones programadas).
 export function useAlarmas() {
   const [alarmas, setAlarmas] = useState<Alarma[]>([]);
+  const [tomasHoy, setTomasHoy] = useState<Record<string, string>>({});
   const [cargando, setCargando] = useState(true);
   const [notificacionesActivas, setNotificacionesActivas] = useState(true);
   const [permisoConcedido, setPermisoConcedido] = useState(false);
@@ -175,10 +212,16 @@ export function useAlarmas() {
 
   useEffect(() => {
     let activo = true;
-    Promise.all([leerAlarmas(), leerNotificacionesActivas(), verificarPermisoDispositivo().catch(() => ({ granted: false, canAskAgain: true }))])
-      .then(([lista, activas, permiso]) => {
+    Promise.all([
+      leerAlarmas(),
+      leerTomasHoy(),
+      leerNotificacionesActivas(),
+      verificarPermisoDispositivo().catch(() => ({ granted: false, canAskAgain: true })),
+    ])
+      .then(([lista, tomas, activas, permiso]) => {
         if (!activo) return;
         setAlarmas(lista);
+        setTomasHoy(tomas);
         setNotificacionesActivas(activas);
         setPermisoConcedido(permiso.granted);
         setPuedePedirPermiso(permiso.canAskAgain);
@@ -188,7 +231,10 @@ export function useAlarmas() {
       });
 
     const sub = AppState.addEventListener('change', (estado) => {
-      if (estado === 'active') refrescarPermiso();
+      if (estado === 'active') {
+        refrescarPermiso();
+        leerTomasHoy().then(setTomasHoy).catch(() => {});
+      }
     });
     return () => {
       activo = false;
@@ -319,8 +365,23 @@ export function useAlarmas() {
     await persistir(alarmas.filter((a) => a.id !== id));
   }
 
+  async function marcarTomada(id: string): Promise<void> {
+    const ahora = new Date();
+    const siguiente = { ...tomasHoy, [id]: formatearHora(ahora.getHours(), ahora.getMinutes()) };
+    await guardarTomasHoy(siguiente);
+    setTomasHoy(siguiente);
+  }
+
+  async function desmarcarTomada(id: string): Promise<void> {
+    const siguiente = { ...tomasHoy };
+    delete siguiente[id];
+    await guardarTomasHoy(siguiente);
+    setTomasHoy(siguiente);
+  }
+
   return {
     alarmas,
+    tomasHoy,
     cargando,
     notificacionesActivas,
     permisoConcedido,
@@ -331,5 +392,7 @@ export function useAlarmas() {
     editar,
     alternar,
     eliminar,
+    marcarTomada,
+    desmarcarTomada,
   };
 }

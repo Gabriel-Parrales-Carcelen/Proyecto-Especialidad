@@ -19,7 +19,13 @@ import { Boton, BotonHablar } from '@/componentes/boton';
 import { AvisoError, PantallaConPie } from '@/componentes/marco';
 import { LARGO_MAX_NOMBRE } from '@/config';
 import { base, formulario, texto } from '@/estilos';
-import { DIAS_SEMANA, formatearHora, resumirDias } from '@/hooks/use-alarmas';
+import {
+  DIAS_SEMANA,
+  diaSemanaHoy,
+  fechaHoyTexto,
+  formatearHora,
+  resumirDias,
+} from '@/hooks/use-alarmas';
 import { COLORES, FUENTE } from '@/tema';
 import type { Alarma } from '@/tipos';
 import { callar, decir } from '@/voz/habla';
@@ -27,13 +33,18 @@ import { callar, decir } from '@/voz/habla';
 const HORA_INICIAL = 8;
 const MINUTO_INICIAL = 0;
 
+type Vista = 'hoy' | 'lista';
+
 type Props = {
   alarmas: Alarma[];
+  tomasHoy: Record<string, string>;
   cargando: boolean;
   onCrear: (nombre: string, hora: number, minuto: number, dias: number[]) => Promise<void>;
   onEditar: (id: string, nombre: string, hora: number, minuto: number, dias: number[]) => Promise<void>;
   onAlternar: (id: string) => Promise<void>;
   onEliminar: (id: string) => Promise<void>;
+  onMarcarTomada: (id: string) => Promise<void>;
+  onDesmarcarTomada: (id: string) => Promise<void>;
   onVolver: () => void;
   onHablar: () => void;
   preparando: boolean;
@@ -43,18 +54,22 @@ function ajustar(valor: number, delta: number, maximo: number): number {
   return (valor + delta + maximo) % maximo;
 }
 
-// Gestión de alarmas de medicamentos (lista, creación y edición), con acento naranjo.
+// Gestión de tomas diarias y alarmas de medicamentos.
 export function PantallaAlarmas({
   alarmas,
+  tomasHoy,
   cargando,
   onCrear,
   onEditar,
   onAlternar,
   onEliminar,
+  onMarcarTomada,
+  onDesmarcarTomada,
   onVolver,
   onHablar,
   preparando,
 }: Props) {
+  const [vista, setVista] = useState<Vista>('hoy');
   const [creando, setCreando] = useState(false);
   const [editando, setEditando] = useState<Alarma | null>(null);
   const [errorLista, setErrorLista] = useState('');
@@ -105,106 +120,242 @@ export function PantallaAlarmas({
     );
   }
 
+  const hoyNumero = diaSemanaHoy();
+  const deHoy = alarmas
+    .filter((a) => a.activa && a.dias.includes(hoyNumero))
+    .sort((a, b) => a.hora * 60 + a.minuto - (b.hora * 60 + b.minuto));
+  const pendientes = deHoy.filter((a) => !tomasHoy[a.id]);
+  const tomadas = deHoy.filter((a) => Boolean(tomasHoy[a.id]));
+  const todasTomadas = deHoy.length > 0 && pendientes.length === 0;
+  const porcentaje = deHoy.length > 0 ? Math.round((tomadas.length / deHoy.length) * 100) : 0;
+
   return (
     <PantallaConPie pie={<BotonHablar onPress={onHablar} preparando={preparando} />}>
       <Boton texto="Volver" icono="chevron-back" compacto alto={64} tam={26} onPress={onVolver} />
       <Text accessibilityRole="header" style={texto.titulo}>
-        Mis alarmas
+        Medicamentos y alarmas
       </Text>
+      <Text style={texto.subtitulo}>{fechaHoyTexto()}</Text>
 
-      <Boton
-        texto="Nueva alarma"
-        variante="naranja"
-        icono="alarm"
-        alto={92}
-        tam={30}
-        onPress={() => {
-          setErrorLista('');
-          setCreando(true);
-        }}
-      />
-
-      <AvisoError mensaje={errorLista} />
-
-      {cargando && <ActivityIndicator size="large" color={COLORES.naranja} />}
-
-      {!cargando && alarmas.length === 0 && (
-        <View style={[base.tarjeta, estilos.vacio]}>
-          <View style={estilos.circuloNaranja}>
-            <Ionicons name="alarm-outline" size={44} color={COLORES.naranja} />
-          </View>
-          <Text style={[estilos.nombreAlarma, texto.centrado]}>No tiene alarmas guardadas</Text>
-          <Text style={[texto.parrafo, texto.centrado]}>Toque «Nueva alarma» para recordar cuándo tomar su medicina.</Text>
+      {alarmas.length > 0 && (
+        <View style={estilos.pestanas}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: vista === 'hoy' }}
+            onPress={() => setVista('hoy')}
+            style={[estilos.pestana, vista === 'hoy' && estilos.pestanaActiva]}
+          >
+            <Text style={[estilos.pestanaTexto, vista === 'hoy' && { color: COLORES.blanco }]}>Hoy</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: vista === 'lista' }}
+            onPress={() => setVista('lista')}
+            style={[estilos.pestana, vista === 'lista' && estilos.pestanaActiva]}
+          >
+            <Text style={[estilos.pestanaTexto, vista === 'lista' && { color: COLORES.blanco }]}>Mis alarmas</Text>
+          </Pressable>
         </View>
       )}
 
-      {alarmas.map((a) => (
-        <View key={a.id} style={[base.tarjeta, estilos.tarjetaAlarma, a.activa && estilos.tarjetaActiva]}>
-          <View style={estilos.fila}>
-            <Text style={[estilos.horaGrande, !a.activa && { color: COLORES.gris }]}>
-              {formatearHora(a.hora, a.minuto)}
+      <AvisoError mensaje={errorLista} />
+      {cargando && <ActivityIndicator size="large" color={COLORES.naranja} />}
+
+      {!cargando && alarmas.length === 0 && (
+        <>
+          <Boton
+            texto="Nueva alarma"
+            variante="naranja"
+            icono="alarm"
+            alto={92}
+            tam={28}
+            onPress={() => {
+              setErrorLista('');
+              setCreando(true);
+            }}
+          />
+          <View style={[base.tarjeta, estilos.vacio]}>
+            <View style={estilos.circuloNaranja}>
+              <Ionicons name="alarm-outline" size={44} color={COLORES.naranja} />
+            </View>
+            <Text style={[estilos.nombreAlarma, texto.centrado]}>No tiene alarmas guardadas</Text>
+            <Text style={[texto.parrafo, texto.centrado]}>Toque «Nueva alarma» para recordar cuándo tomar su medicina.</Text>
+          </View>
+        </>
+      )}
+
+      {!cargando && alarmas.length > 0 && vista === 'hoy' && (
+        <>
+          <View style={estilos.tarjetaProgreso}>
+            <View style={estilos.fila}>
+              <Text style={estilos.progresoTitulo}>Progreso de hoy</Text>
+              <Ionicons name="checkmark" size={28} color={COLORES.blanco} />
+            </View>
+            <Text style={estilos.progresoFraccion}>
+              {tomadas.length}/{deHoy.length}
             </Text>
-            <View style={[estilos.estadoChip, { backgroundColor: a.activa ? COLORES.naranjaClaro : COLORES.fondoIcono }]}>
-              <Ionicons
-                name={a.activa ? 'notifications' : 'notifications-off'}
-                size={24}
-                color={a.activa ? COLORES.naranja : COLORES.gris}
-              />
-              <Text style={[estilos.estadoTexto, { color: a.activa ? COLORES.naranja : COLORES.gris }]}>
-                {a.activa ? 'Activa' : 'Pausada'}
-              </Text>
+            <Text style={estilos.progresoSubtitulo}>
+              {todasTomadas ? 'Todas las pastillas tomadas' : 'Medicamentos tomados'}
+            </Text>
+            <View style={estilos.barraFondo}>
+              <View style={[estilos.barraRelleno, { width: `${porcentaje}%` }]} />
             </View>
           </View>
 
-          <Text style={estilos.nombreAlarma}>{a.nombre}</Text>
-          <Text style={texto.parrafo}>{resumirDias(a.dias)}</Text>
+          {pendientes.length > 0 && (
+            <View style={{ gap: 12 }}>
+              <View style={estilos.filaTituloSeccion}>
+                <Ionicons name="alarm" size={26} color={COLORES.naranja} />
+                <Text style={estilos.tituloSeccion}>Por tomar hoy</Text>
+              </View>
+              {pendientes.map((a) => (
+                <View key={a.id} style={[base.tarjeta, estilos.tarjetaPendiente]}>
+                  <View style={estilos.fila}>
+                    <Text style={estilos.nombreAlarma}>{a.nombre}</Text>
+                    <Text style={estilos.horaBadge}>{formatearHora(a.hora, a.minuto)}</Text>
+                  </View>
+                  <Boton
+                    texto="Marcar como tomada"
+                    variante="naranja"
+                    icono="checkmark"
+                    alto={68}
+                    tam={23}
+                    onPress={() => {
+                      onMarcarTomada(a.id).catch(() => {});
+                    }}
+                  />
+                </View>
+              ))}
+            </View>
+          )}
 
-          <View style={estilos.accionesTarjeta}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Editar alarma ${a.nombre}`}
-              onPress={() => {
-                setErrorLista('');
-                setEditando(a);
-              }}
-              style={({ pressed }) => [estilos.botonAccion, estilos.botonEditar, pressed && { opacity: 0.85 }]}
-            >
-              <Ionicons name="create" size={24} color={COLORES.naranja} />
-              <Text style={[estilos.textoAccion, { color: COLORES.naranja }]}>Editar</Text>
-            </Pressable>
+          {tomadas.length > 0 && (
+            <View style={{ gap: 12 }}>
+              <View style={estilos.filaTituloSeccion}>
+                <Ionicons name="checkmark" size={26} color={COLORES.verde} />
+                <Text style={estilos.tituloSeccion}>Tomadas hoy</Text>
+              </View>
+              {tomadas.map((a) => (
+                <View key={a.id} style={estilos.tarjetaTomada}>
+                  <View style={estilos.circuloVerde}>
+                    <Ionicons name="checkmark" size={26} color={COLORES.blanco} />
+                  </View>
+                  <View style={base.llena}>
+                    <Text style={estilos.nombreTomada}>{a.nombre}</Text>
+                    <Text style={estilos.horaTomada}>Tomada a las {tomasHoy[a.id]}</Text>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Desmarcar ${a.nombre}`}
+                    onPress={() => {
+                      onDesmarcarTomada(a.id).catch(() => {});
+                    }}
+                    style={estilos.botonDeshacer}
+                  >
+                    <Text style={estilos.textoDeshacer}>Deshacer</Text>
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          )}
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={a.activa ? `Pausar alarma ${a.nombre}` : `Activar alarma ${a.nombre}`}
-              onPress={() => alternarAlarma(a.id)}
-              style={({ pressed }) => [
-                estilos.botonAccion,
-                { backgroundColor: a.activa ? COLORES.fondoIcono : COLORES.naranja },
-                pressed && { opacity: 0.85 },
-              ]}
-            >
-              <Ionicons
-                name={a.activa ? 'pause' : 'play'}
-                size={24}
-                color={a.activa ? COLORES.azulOscuro : COLORES.blanco}
-              />
-              <Text style={[estilos.textoAccion, { color: a.activa ? COLORES.azulOscuro : COLORES.blanco }]}>
-                {a.activa ? 'Pausar' : 'Activar'}
+          {(todasTomadas || deHoy.length === 0) && (
+            <View style={estilos.tarjetaAlDia}>
+              <Ionicons name="checkmark" size={44} color={COLORES.verde} />
+              <Text style={estilos.tituloAlDia}>¡Todo al día!</Text>
+              <Text style={estilos.textoAlDia}>
+                {todasTomadas
+                  ? 'Ya tomó todas las pastillas que debía tomar hoy.'
+                  : 'No tiene pastillas programadas para el día de hoy.'}
               </Text>
-            </Pressable>
+            </View>
+          )}
+        </>
+      )}
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Eliminar alarma ${a.nombre}`}
-              onPress={() => confirmarBorrado(a)}
-              style={({ pressed }) => [estilos.botonAccion, estilos.botonBorrar, pressed && { opacity: 0.85 }]}
-            >
-              <Ionicons name="trash" size={24} color={COLORES.rojo} />
-              <Text style={[estilos.textoAccion, { color: COLORES.rojo }]}>Borrar</Text>
-            </Pressable>
-          </View>
-        </View>
-      ))}
+      {!cargando && alarmas.length > 0 && vista === 'lista' && (
+        <>
+          <Boton
+            texto="Nueva alarma"
+            variante="naranja"
+            icono="alarm"
+            alto={92}
+            tam={28}
+            onPress={() => {
+              setErrorLista('');
+              setCreando(true);
+            }}
+          />
+
+          {alarmas.map((a) => (
+            <View key={a.id} style={[base.tarjeta, estilos.tarjetaAlarma, a.activa && estilos.tarjetaActiva]}>
+              <View style={estilos.fila}>
+                <Text style={[estilos.horaGrande, !a.activa && { color: COLORES.gris }]}>
+                  {formatearHora(a.hora, a.minuto)}
+                </Text>
+                <View style={[estilos.estadoChip, { backgroundColor: a.activa ? COLORES.naranjaClaro : COLORES.fondoIcono }]}>
+                  <Ionicons
+                    name={a.activa ? 'notifications' : 'notifications-off'}
+                    size={24}
+                    color={a.activa ? COLORES.naranja : COLORES.gris}
+                  />
+                  <Text style={[estilos.estadoTexto, { color: a.activa ? COLORES.naranja : COLORES.gris }]}>
+                    {a.activa ? 'Activa' : 'Pausada'}
+                  </Text>
+                </View>
+              </View>
+
+              <Text style={estilos.nombreAlarma}>{a.nombre}</Text>
+              <Text style={texto.parrafo}>{resumirDias(a.dias)}</Text>
+
+              <View style={estilos.accionesTarjeta}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Editar alarma ${a.nombre}`}
+                  onPress={() => {
+                    setErrorLista('');
+                    setEditando(a);
+                  }}
+                  style={({ pressed }) => [estilos.botonAccion, estilos.botonEditar, pressed && { opacity: 0.85 }]}
+                >
+                  <Ionicons name="create" size={24} color={COLORES.naranja} />
+                  <Text style={[estilos.textoAccion, { color: COLORES.naranja }]}>Editar</Text>
+                </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={a.activa ? `Pausar alarma ${a.nombre}` : `Activar alarma ${a.nombre}`}
+                  onPress={() => alternarAlarma(a.id)}
+                  style={({ pressed }) => [
+                    estilos.botonAccion,
+                    { backgroundColor: a.activa ? COLORES.fondoIcono : COLORES.naranja },
+                    pressed && { opacity: 0.85 },
+                  ]}
+                >
+                  <Ionicons
+                    name={a.activa ? 'pause' : 'play'}
+                    size={24}
+                    color={a.activa ? COLORES.azulOscuro : COLORES.blanco}
+                  />
+                  <Text style={[estilos.textoAccion, { color: a.activa ? COLORES.azulOscuro : COLORES.blanco }]}>
+                    {a.activa ? 'Pausar' : 'Activar'}
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Eliminar alarma ${a.nombre}`}
+                  onPress={() => confirmarBorrado(a)}
+                  style={({ pressed }) => [estilos.botonAccion, estilos.botonBorrar, pressed && { opacity: 0.85 }]}
+                >
+                  <Ionicons name="trash" size={24} color={COLORES.rojo} />
+                  <Text style={[estilos.textoAccion, { color: COLORES.rojo }]}>Borrar</Text>
+                </Pressable>
+              </View>
+            </View>
+          ))}
+        </>
+      )}
     </PantallaConPie>
   );
 }
@@ -363,7 +514,7 @@ function FormularioAlarma({
             variante="naranja"
             icono="alarm"
             alto={96}
-            tam={30}
+            tam={28}
             onPress={guardar}
           />
         </ScrollView>
@@ -407,6 +558,82 @@ function SelectorUnidad({
 }
 
 const estilos = StyleSheet.create({
+  pestanas: { flexDirection: 'row', gap: 10 },
+  pestana: {
+    flex: 1,
+    minHeight: 64,
+    borderRadius: 18,
+    backgroundColor: COLORES.blanco,
+    borderWidth: 2,
+    borderColor: COLORES.borde,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+  },
+  pestanaActiva: { backgroundColor: COLORES.naranja, borderColor: COLORES.naranja },
+  pestanaTexto: { fontFamily: FUENTE.negrita, fontSize: 22, color: COLORES.texto },
+  tarjetaProgreso: {
+    backgroundColor: COLORES.azul,
+    borderRadius: 24,
+    padding: 22,
+    gap: 10,
+  },
+  progresoTitulo: { fontFamily: FUENTE.negrita, fontSize: 24, color: COLORES.blanco },
+  progresoFraccion: { fontFamily: FUENTE.negrita, fontSize: 48, lineHeight: 54, color: COLORES.blanco },
+  progresoSubtitulo: { fontFamily: FUENTE.normal, fontSize: 22, color: COLORES.textoSuave },
+  barraFondo: {
+    height: 12,
+    borderRadius: 999,
+    backgroundColor: COLORES.azulOscuro,
+    overflow: 'hidden',
+    marginTop: 4,
+  },
+  barraRelleno: { height: '100%', borderRadius: 999, backgroundColor: COLORES.blanco },
+  filaTituloSeccion: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tituloSeccion: { fontFamily: FUENTE.negrita, fontSize: 26, color: COLORES.texto },
+  tarjetaPendiente: { borderColor: COLORES.naranja, borderWidth: 2, gap: 12 },
+  horaBadge: { fontFamily: FUENTE.negrita, fontSize: 26, color: COLORES.naranja },
+  tarjetaTomada: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    backgroundColor: COLORES.verdeClaro,
+    borderWidth: 2,
+    borderColor: COLORES.verde,
+    borderRadius: 22,
+    padding: 16,
+  },
+  circuloVerde: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: COLORES.verde,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nombreTomada: { fontFamily: FUENTE.negrita, fontSize: 24, color: COLORES.texto },
+  horaTomada: { fontFamily: FUENTE.normal, fontSize: 20, color: COLORES.verde },
+  botonDeshacer: {
+    minHeight: 48,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: COLORES.blanco,
+    borderWidth: 1.5,
+    borderColor: COLORES.verde,
+    justifyContent: 'center',
+  },
+  textoDeshacer: { fontFamily: FUENTE.negrita, fontSize: 18, color: COLORES.verde },
+  tarjetaAlDia: {
+    backgroundColor: COLORES.verdeClaro,
+    borderWidth: 2,
+    borderColor: COLORES.verde,
+    borderRadius: 24,
+    padding: 24,
+    alignItems: 'center',
+    gap: 8,
+  },
+  tituloAlDia: { fontFamily: FUENTE.negrita, fontSize: 30, color: COLORES.verde, textAlign: 'center' },
+  textoAlDia: { fontFamily: FUENTE.normal, fontSize: 22, lineHeight: 30, color: COLORES.verde, textAlign: 'center' },
   vacio: { alignItems: 'center', gap: 12, paddingVertical: 28 },
   circuloNaranja: {
     width: 84,
@@ -418,11 +645,11 @@ const estilos = StyleSheet.create({
   },
   tarjetaAlarma: { gap: 10 },
   tarjetaActiva: { borderColor: COLORES.naranja, borderWidth: 3 },
-  fila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  fila: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   horaGrande: { fontFamily: FUENTE.negrita, fontSize: 38, color: COLORES.naranja },
   estadoChip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 },
   estadoTexto: { fontFamily: FUENTE.negrita, fontSize: 22 },
-  nombreAlarma: { fontFamily: FUENTE.negrita, fontSize: 28, lineHeight: 34, color: COLORES.texto },
+  nombreAlarma: { fontFamily: FUENTE.negrita, fontSize: 26, lineHeight: 32, color: COLORES.texto, flexShrink: 1 },
   accionesTarjeta: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 },
   botonAccion: {
     flexGrow: 1,
