@@ -7,6 +7,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 
 import { despertarServidor } from '@/api';
+import { FILTROS_INICIALES } from '@/componentes/tarjetas';
 import { buscarAlarma, DIAS_SEMANA, formatearHora, useAlarmas } from '@/hooks/use-alarmas';
 import { useCatalogo } from '@/hooks/use-catalogo';
 import { usePerfil } from '@/hooks/use-perfil';
@@ -23,7 +24,7 @@ import { PantallaNotificaciones } from '@/pantallas/notificaciones';
 import { PantallaPerfil } from '@/pantallas/perfil';
 import { PantallaRegistro } from '@/pantallas/registro';
 import { PantallaRespuesta } from '@/pantallas/respuesta';
-import type { Destino, OpcionMenu, OrdenPrecio, Pantalla, RespuestaVoz } from '@/tipos';
+import type { Destino, FiltrosMedicamentos, OpcionMenu, Pantalla, RespuestaVoz } from '@/tipos';
 import { callar, decir } from '@/voz/habla';
 
 // Pantalla principal: decide qué pantalla mostrar. La lógica vive en los hooks.
@@ -31,7 +32,7 @@ export default function Principal() {
   const [fuentesListas, errorFuentes] = useFonts({ AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold });
   const [pantalla, setPantalla] = useState<Pantalla>('inicio');
   const [enfoquePerfil, setEnfoquePerfil] = useState<'nombre' | 'foto' | null>(null);
-  const [ordenPrecios, setOrdenPrecios] = useState<OrdenPrecio>('precio_asc');
+  const [filtros, setFiltros] = useState<FiltrosMedicamentos>(FILTROS_INICIALES);
   const [respuesta, setRespuesta] = useState<RespuestaVoz | null>(null);
   const [fallo, setFallo] = useState({ mensaje: '', detalle: '' });
   const perfil = usePerfil();
@@ -107,7 +108,8 @@ export default function Principal() {
       }
 
       if (r.orden === 'precio_asc' || r.orden === 'precio_desc') {
-        setOrdenPrecios(r.orden);
+        const nuevaOrden = r.orden;
+        setFiltros((actual) => ({ ...actual, orden: nuevaOrden }));
       }
       if (r.accion === 'ordenar_medicamentos') {
         if (pantalla === 'medicamentos') {
@@ -228,8 +230,8 @@ export default function Principal() {
           destino={pantalla}
           medicamentos={catalogo.medicamentos}
           tramites={catalogo.tramites}
-          orden={ordenPrecios}
-          onCambiarOrden={setOrdenPrecios}
+          filtros={filtros}
+          onCambiarFiltros={setFiltros}
           cargando={catalogo.cargando}
           error={catalogo.error}
           onVolver={irAInicio}
@@ -241,8 +243,8 @@ export default function Principal() {
       return respuesta ? (
         <PantallaRespuesta
           respuesta={respuesta}
-          orden={ordenPrecios}
-          onCambiarOrden={setOrdenPrecios}
+          filtros={filtros}
+          onCambiarFiltros={setFiltros}
           onVolver={irAInicio}
           onHablar={voz.empezar}
           onRepetir={() => decir(respuesta.mensaje)}

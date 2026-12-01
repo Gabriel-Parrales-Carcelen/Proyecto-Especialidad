@@ -5,11 +5,11 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { COLORES, FUENTE } from '@/tema';
 
 export type NombreIcono = ComponentProps<typeof Ionicons>['name'];
-type Variante = 'azul' | 'naranja' | 'blanco' | 'contorno';
+type Variante = 'azul' | 'celeste' | 'blanco' | 'contorno';
 
 const FONDOS: Record<Variante, string> = {
   azul: COLORES.azul,
-  naranja: COLORES.naranja,
+  celeste: COLORES.celeste,
   blanco: COLORES.blanco,
   contorno: 'transparent',
 };
@@ -45,7 +45,7 @@ export function Boton({ texto, onPress, variante = 'azul', icono, alto = 88, tam
   );
 }
 
-// El botón naranja de voz, que aparece en casi todas las pantallas
+// El botón principal de voz, que aparece en casi todas las pantallas
 export function BotonHablar({ onPress, preparando, texto = 'Hablar', alto = 88, tam = 32 }: {
   onPress: () => void;
   preparando: boolean;
@@ -56,7 +56,7 @@ export function BotonHablar({ onPress, preparando, texto = 'Hablar', alto = 88, 
   return (
     <Boton
       texto={preparando ? 'Preparando micrófono...' : texto}
-      variante="naranja"
+      variante="celeste"
       icono="mic"
       alto={alto}
       tam={tam}

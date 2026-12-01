@@ -54,7 +54,7 @@ function InterruptorDeslizante({
       onPress={onPress}
       style={[
         estilos.pista,
-        { backgroundColor: encendido ? COLORES.naranja : COLORES.borde },
+        { backgroundColor: encendido ? COLORES.celeste : COLORES.borde },
         bloqueado && estilos.pistaBloqueada,
       ]}
     >
@@ -120,7 +120,7 @@ export function PantallaNotificaciones({
         {!permisoConcedido && (
           <View style={[base.tarjeta, estilos.tarjetaPermiso]}>
             <View style={estilos.fila}>
-              <Ionicons name="lock-closed" size={32} color={COLORES.naranja} />
+              <Ionicons name="lock-closed" size={32} color={COLORES.celeste} />
               <Text style={estilos.tituloPermiso}>Permiso requerido</Text>
             </View>
             <Text style={texto.parrafo}>
@@ -128,7 +128,7 @@ export function PantallaNotificaciones({
             </Text>
             <Boton
               texto="Habilitar notificaciones"
-              variante="naranja"
+              variante="celeste"
               icono="notifications"
               alto={88}
               tam={24}
@@ -175,9 +175,9 @@ export function PantallaNotificaciones({
 }
 
 const estilos = StyleSheet.create({
-  tarjetaPermiso: { borderColor: COLORES.naranja, borderWidth: 3, gap: 14 },
+  tarjetaPermiso: { borderColor: COLORES.celeste, borderWidth: 3, gap: 14 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  tituloPermiso: { fontFamily: FUENTE.negrita, fontSize: 26, color: COLORES.naranja },
+  tituloPermiso: { fontFamily: FUENTE.negrita, fontSize: 26, color: COLORES.celeste },
   tarjetaInterruptor: { gap: 12 },
   tarjetaBloqueada: { opacity: 0.6 },
   filaInterruptor: { flexDirection: 'row', alignItems: 'center', gap: 16 },

@@ -60,7 +60,7 @@ export function PantallaInicio({
           icono="alarm"
           titulo="Alarmas"
           detalle="Recordatorios de medicinas"
-          tono="naranja"
+          tono="celeste"
           onPress={onAbrirAlarmas}
         />
       </ScrollView>

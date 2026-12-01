@@ -38,5 +38,5 @@ export const formulario = StyleSheet.create({
     color: COLORES.texto,
   },
   focoAzul: { borderColor: COLORES.azul, borderWidth: 3 },
-  focoNaranja: { borderColor: COLORES.naranja, borderWidth: 3 },
+  focoCeleste: { borderColor: COLORES.celeste, borderWidth: 3 },
 });

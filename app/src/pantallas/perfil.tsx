@@ -150,7 +150,7 @@ export function PantallaPerfil({ perfil, enfoqueInicial = null, onActualizar, on
             </Text>
             <View style={base.acciones}>
               <Boton texto="Elegir foto de galería" variante="azul" icono="images" alto={72} tam={23} onPress={() => seleccionarFoto(false)} />
-              <Boton texto="Tomar foto con cámara" variante="naranja" icono="camera" alto={72} tam={23} onPress={() => seleccionarFoto(true)} />
+              <Boton texto="Tomar foto con cámara" variante="celeste" icono="camera" alto={72} tam={23} onPress={() => seleccionarFoto(true)} />
             </View>
           </View>
 

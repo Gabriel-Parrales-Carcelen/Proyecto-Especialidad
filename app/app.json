@@ -43,7 +43,7 @@
       [
         "expo-notifications",
         {
-          "color": "#B54708",
+          "color": "#0369A1",
           "enableRemoteNotifications": false
         }
       ],

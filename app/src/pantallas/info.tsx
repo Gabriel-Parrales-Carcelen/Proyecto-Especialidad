@@ -82,7 +82,7 @@ export function PantallaInfo({ tipo, onVolver }: { tipo: TipoInfo; onVolver: () 
             />
             <Boton
               texto="Llamar al 984571581"
-              variante="naranja"
+              variante="celeste"
               icono="call"
               alto={72}
               tam={24}

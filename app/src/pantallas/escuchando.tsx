@@ -53,5 +53,5 @@ export function PantallaEscuchando({ procesando, lento, sinMovimiento, onTermina
 
 const estilos = StyleSheet.create({
   centro: { width: 300, height: 300, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
-  microfono: { width: 140, height: 140, borderRadius: 70, backgroundColor: COLORES.naranja, alignItems: 'center', justifyContent: 'center' },
+  microfono: { width: 140, height: 140, borderRadius: 70, backgroundColor: COLORES.celeste, alignItems: 'center', justifyContent: 'center' },
 });

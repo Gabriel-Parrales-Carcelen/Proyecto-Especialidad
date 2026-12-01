@@ -1,4 +1,13 @@
 export type OrdenPrecio = 'precio_asc' | 'precio_desc';
+export type FiltroDisponibilidad = 'todas' | 'disponibles';
+export type RangoPrecio = 'todos' | 'hasta_2000' | 'entre_2000_4000' | 'mas_4000';
+
+export type FiltrosMedicamentos = {
+  orden: OrdenPrecio;
+  disponibilidad: FiltroDisponibilidad;
+  farmacias: string[];
+  rangoPrecio: RangoPrecio;
+};
 
 export type FarmaciaPrecio = {
   id: number;

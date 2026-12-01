@@ -159,13 +159,13 @@ export function PantallaAlarmas({
       )}
 
       <AvisoError mensaje={errorLista} />
-      {cargando && <ActivityIndicator size="large" color={COLORES.naranja} />}
+      {cargando && <ActivityIndicator size="large" color={COLORES.celeste} />}
 
       {!cargando && alarmas.length === 0 && (
         <>
           <Boton
             texto="Nueva alarma"
-            variante="naranja"
+            variante="celeste"
             icono="alarm"
             alto={92}
             tam={28}
@@ -175,8 +175,8 @@ export function PantallaAlarmas({
             }}
           />
           <View style={[base.tarjeta, estilos.vacio]}>
-            <View style={estilos.circuloNaranja}>
-              <Ionicons name="alarm-outline" size={44} color={COLORES.naranja} />
+            <View style={estilos.circuloCeleste}>
+              <Ionicons name="alarm-outline" size={44} color={COLORES.celeste} />
             </View>
             <Text style={[estilos.nombreAlarma, texto.centrado]}>No tiene alarmas guardadas</Text>
             <Text style={[texto.parrafo, texto.centrado]}>Toque «Nueva alarma» para recordar cuándo tomar su medicina.</Text>
@@ -205,7 +205,7 @@ export function PantallaAlarmas({
           {pendientes.length > 0 && (
             <View style={{ gap: 12 }}>
               <View style={estilos.filaTituloSeccion}>
-                <Ionicons name="alarm" size={26} color={COLORES.naranja} />
+                <Ionicons name="alarm" size={26} color={COLORES.celeste} />
                 <Text style={estilos.tituloSeccion}>Por tomar hoy</Text>
               </View>
               {pendientes.map((a) => (
@@ -216,7 +216,7 @@ export function PantallaAlarmas({
                   </View>
                   <Boton
                     texto="Marcar como tomada"
-                    variante="naranja"
+                    variante="celeste"
                     icono="checkmark"
                     alto={68}
                     tam={23}
@@ -277,7 +277,7 @@ export function PantallaAlarmas({
         <>
           <Boton
             texto="Nueva alarma"
-            variante="naranja"
+            variante="celeste"
             icono="alarm"
             alto={92}
             tam={28}
@@ -293,13 +293,13 @@ export function PantallaAlarmas({
                 <Text style={[estilos.horaGrande, !a.activa && { color: COLORES.gris }]}>
                   {formatearHora(a.hora, a.minuto)}
                 </Text>
-                <View style={[estilos.estadoChip, { backgroundColor: a.activa ? COLORES.naranjaClaro : COLORES.fondoIcono }]}>
+                <View style={[estilos.estadoChip, { backgroundColor: a.activa ? COLORES.celesteClaro : COLORES.fondoIcono }]}>
                   <Ionicons
                     name={a.activa ? 'notifications' : 'notifications-off'}
                     size={24}
-                    color={a.activa ? COLORES.naranja : COLORES.gris}
+                    color={a.activa ? COLORES.celeste : COLORES.gris}
                   />
-                  <Text style={[estilos.estadoTexto, { color: a.activa ? COLORES.naranja : COLORES.gris }]}>
+                  <Text style={[estilos.estadoTexto, { color: a.activa ? COLORES.celeste : COLORES.gris }]}>
                     {a.activa ? 'Activa' : 'Pausada'}
                   </Text>
                 </View>
@@ -318,8 +318,8 @@ export function PantallaAlarmas({
                   }}
                   style={({ pressed }) => [estilos.botonAccion, estilos.botonEditar, pressed && { opacity: 0.85 }]}
                 >
-                  <Ionicons name="create" size={24} color={COLORES.naranja} />
-                  <Text style={[estilos.textoAccion, { color: COLORES.naranja }]}>Editar</Text>
+                  <Ionicons name="create" size={24} color={COLORES.celeste} />
+                  <Text style={[estilos.textoAccion, { color: COLORES.celeste }]}>Editar</Text>
                 </Pressable>
 
                 <Pressable
@@ -328,7 +328,7 @@ export function PantallaAlarmas({
                   onPress={() => alternarAlarma(a.id)}
                   style={({ pressed }) => [
                     estilos.botonAccion,
-                    { backgroundColor: a.activa ? COLORES.fondoIcono : COLORES.naranja },
+                    { backgroundColor: a.activa ? COLORES.fondoIcono : COLORES.celeste },
                     pressed && { opacity: 0.85 },
                   ]}
                 >
@@ -443,7 +443,7 @@ function FormularioAlarma({
               autoCapitalize="sentences"
               maxLength={LARGO_MAX_NOMBRE}
               accessibilityLabel="Nombre de la alarma"
-              style={[formulario.entrada, enfocado && formulario.focoNaranja]}
+              style={[formulario.entrada, enfocado && formulario.focoCeleste]}
             />
           </View>
 
@@ -474,11 +474,11 @@ function FormularioAlarma({
                 onPress={alternarTodos}
                 style={({ pressed }) => [
                   estilos.botonTodos,
-                  todosSeleccionados && { backgroundColor: COLORES.naranjaClaro, borderColor: COLORES.naranja },
+                  todosSeleccionados && { backgroundColor: COLORES.celesteClaro, borderColor: COLORES.celeste },
                   pressed && { opacity: 0.85 },
                 ]}
               >
-                <Text style={[estilos.textoTodos, todosSeleccionados && { color: COLORES.naranja }]}>
+                <Text style={[estilos.textoTodos, todosSeleccionados && { color: COLORES.celeste }]}>
                   {todosSeleccionados ? 'Quitar todos' : 'Todos'}
                 </Text>
               </Pressable>
@@ -511,7 +511,7 @@ function FormularioAlarma({
           <View style={base.espacio} />
           <Boton
             texto={guardando ? 'Guardando...' : inicial ? 'Guardar cambios' : 'Guardar alarma'}
-            variante="naranja"
+            variante="celeste"
             icono="alarm"
             alto={96}
             tam={28}
@@ -542,7 +542,7 @@ function SelectorUnidad({
           onPress={alRestar}
           style={({ pressed }) => [estilos.botonPaso, pressed && { opacity: 0.8 }]}
         >
-          <Ionicons name="remove" size={32} color={COLORES.naranja} />
+          <Ionicons name="remove" size={32} color={COLORES.celeste} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -550,7 +550,7 @@ function SelectorUnidad({
           onPress={alSumar}
           style={({ pressed }) => [estilos.botonPaso, pressed && { opacity: 0.8 }]}
         >
-          <Ionicons name="add" size={32} color={COLORES.naranja} />
+          <Ionicons name="add" size={32} color={COLORES.celeste} />
         </Pressable>
       </View>
     </View>
@@ -570,7 +570,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 12,
   },
-  pestanaActiva: { backgroundColor: COLORES.naranja, borderColor: COLORES.naranja },
+  pestanaActiva: { backgroundColor: COLORES.celeste, borderColor: COLORES.celeste },
   pestanaTexto: { fontFamily: FUENTE.negrita, fontSize: 22, color: COLORES.texto },
   tarjetaProgreso: {
     backgroundColor: COLORES.azul,
@@ -591,8 +591,8 @@ const estilos = StyleSheet.create({
   barraRelleno: { height: '100%', borderRadius: 999, backgroundColor: COLORES.blanco },
   filaTituloSeccion: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   tituloSeccion: { fontFamily: FUENTE.negrita, fontSize: 26, color: COLORES.texto },
-  tarjetaPendiente: { borderColor: COLORES.naranja, borderWidth: 2, gap: 12 },
-  horaBadge: { fontFamily: FUENTE.negrita, fontSize: 26, color: COLORES.naranja },
+  tarjetaPendiente: { borderColor: COLORES.celeste, borderWidth: 2, gap: 12 },
+  horaBadge: { fontFamily: FUENTE.negrita, fontSize: 26, color: COLORES.celeste },
   tarjetaTomada: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -635,18 +635,18 @@ const estilos = StyleSheet.create({
   tituloAlDia: { fontFamily: FUENTE.negrita, fontSize: 30, color: COLORES.verde, textAlign: 'center' },
   textoAlDia: { fontFamily: FUENTE.normal, fontSize: 22, lineHeight: 30, color: COLORES.verde, textAlign: 'center' },
   vacio: { alignItems: 'center', gap: 12, paddingVertical: 28 },
-  circuloNaranja: {
+  circuloCeleste: {
     width: 84,
     height: 84,
     borderRadius: 42,
-    backgroundColor: COLORES.naranjaClaro,
+    backgroundColor: COLORES.celesteClaro,
     alignItems: 'center',
     justifyContent: 'center',
   },
   tarjetaAlarma: { gap: 10 },
-  tarjetaActiva: { borderColor: COLORES.naranja, borderWidth: 3 },
+  tarjetaActiva: { borderColor: COLORES.celeste, borderWidth: 3 },
   fila: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  horaGrande: { fontFamily: FUENTE.negrita, fontSize: 38, color: COLORES.naranja },
+  horaGrande: { fontFamily: FUENTE.negrita, fontSize: 38, color: COLORES.celeste },
   estadoChip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 },
   estadoTexto: { fontFamily: FUENTE.negrita, fontSize: 22 },
   nombreAlarma: { fontFamily: FUENTE.negrita, fontSize: 26, lineHeight: 32, color: COLORES.texto, flexShrink: 1 },
@@ -663,11 +663,11 @@ const estilos = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  botonEditar: { backgroundColor: COLORES.naranjaClaro, borderWidth: 2, borderColor: COLORES.naranja },
+  botonEditar: { backgroundColor: COLORES.celesteClaro, borderWidth: 2, borderColor: COLORES.celeste },
   botonBorrar: { backgroundColor: COLORES.rojoClaro },
   textoAccion: { fontFamily: FUENTE.negrita, fontSize: 22, flexShrink: 1 },
-  cajaHora: { borderColor: COLORES.naranja, alignItems: 'center', gap: 16 },
-  horaSelector: { fontFamily: FUENTE.negrita, fontSize: 48, color: COLORES.naranja },
+  cajaHora: { borderColor: COLORES.celeste, alignItems: 'center', gap: 16 },
+  horaSelector: { fontFamily: FUENTE.negrita, fontSize: 48, color: COLORES.celeste },
   filaControles: { flexDirection: 'row', width: '100%', gap: 12 },
   unidad: { flex: 1, alignItems: 'center', gap: 8 },
   unidadEtiqueta: { fontFamily: FUENTE.negrita, fontSize: 22, color: COLORES.texto },
@@ -677,9 +677,9 @@ const estilos = StyleSheet.create({
     minWidth: 54,
     minHeight: 64,
     borderRadius: 18,
-    backgroundColor: COLORES.naranjaClaro,
+    backgroundColor: COLORES.celesteClaro,
     borderWidth: 2,
-    borderColor: COLORES.naranja,
+    borderColor: COLORES.celeste,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -705,6 +705,6 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  diaActivo: { backgroundColor: COLORES.naranja, borderColor: COLORES.naranja },
+  diaActivo: { backgroundColor: COLORES.celeste, borderColor: COLORES.celeste },
   diaTexto: { fontFamily: FUENTE.negrita, fontSize: 22, color: COLORES.texto },
 });
