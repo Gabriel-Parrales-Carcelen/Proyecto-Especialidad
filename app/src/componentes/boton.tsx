@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { COLORES, FUENTE } from '@/tema';
 
@@ -46,22 +46,40 @@ export function Boton({ texto, onPress, variante = 'azul', icono, alto = 88, tam
 }
 
 // El botón principal de voz, que aparece en casi todas las pantallas
-export function BotonHablar({ onPress, preparando, texto = 'Hablar', alto = 88, tam = 32 }: {
+export function BotonHablar({ onPress, preparando, texto, alto = 88, tam = 32 }: {
   onPress: () => void;
   preparando: boolean;
   texto?: string;
   alto?: number;
   tam?: number;
 }) {
+  if (texto) {
+    return (
+      <Boton
+        texto={preparando ? 'Preparando micrófono...' : texto}
+        variante="celeste"
+        icono="mic"
+        alto={alto}
+        tam={tam}
+        onPress={onPress}
+      />
+    );
+  }
+
   return (
-    <Boton
-      texto={preparando ? 'Preparando micrófono...' : texto}
-      variante="celeste"
-      icono="mic"
-      alto={alto}
-      tam={tam}
-      onPress={onPress}
-    />
+    <View style={estilos.zonaVoz}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Toque para hablar con el asistente de voz"
+        onPress={onPress}
+        style={({ pressed }) => [estilos.botonMicro, pressed && { opacity: 0.85 }]}
+      >
+        <Ionicons name="mic" size={40} color={COLORES.blanco} />
+      </Pressable>
+      <Text style={estilos.leyendaVoz}>
+        {preparando ? 'Preparando micrófono...' : 'Toque para hablar con el asistente de voz'}
+      </Text>
+    </View>
   );
 }
 
@@ -77,4 +95,20 @@ const estilos = StyleSheet.create({
   },
   compacto: { alignSelf: 'flex-start', paddingHorizontal: 24, borderRadius: 20 },
   texto: { fontFamily: FUENTE.negrita, textAlign: 'center', flexShrink: 1 },
+  zonaVoz: { alignItems: 'center', gap: 8 },
+  botonMicro: {
+    width: 82,
+    height: 82,
+    borderRadius: 41,
+    backgroundColor: COLORES.celeste,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  leyendaVoz: {
+    fontFamily: FUENTE.normal,
+    fontSize: 20,
+    lineHeight: 26,
+    color: COLORES.gris,
+    textAlign: 'center',
+  },
 });

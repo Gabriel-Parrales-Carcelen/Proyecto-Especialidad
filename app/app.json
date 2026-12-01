@@ -10,7 +10,7 @@
     "android": {
       "package": "com.gabrielparrales.proyectoespecialidad",
       "adaptiveIcon": {
-        "backgroundColor": "#0B3D91",
+        "backgroundColor": "#1D5B8A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
@@ -28,7 +28,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0B3D91",
+          "backgroundColor": "#1D5B8A",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 300
         }
@@ -43,7 +43,7 @@
       [
         "expo-notifications",
         {
-          "color": "#0369A1",
+          "color": "#1D5B8A",
           "enableRemoteNotifications": false
         }
       ],

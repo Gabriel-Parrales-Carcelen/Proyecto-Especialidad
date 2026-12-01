@@ -64,9 +64,8 @@ export function PantallaInicio({
           onPress={onAbrirAlarmas}
         />
       </ScrollView>
-      <View style={[base.pie, { gap: 10 }]}>
-        <BotonHablar onPress={onHablar} preparando={preparando} alto={116} tam={38} />
-        <Text style={[texto.subtitulo, texto.centrado, { fontSize: 20 }]}>Toque y diga: «quiero comprar losartán»</Text>
+      <View style={base.pie}>
+        <BotonHablar onPress={onHablar} preparando={preparando} />
       </View>
     </SafeAreaView>
   );
